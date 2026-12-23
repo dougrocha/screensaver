@@ -13,6 +13,10 @@ build: veil-ready
 run *args: build
     ./build/screensaver {{args}}
 
+# Put the program in ~/.local/bin, where the session starts it from. A later build doesn't change that copy.
+install: check build
+    install -Dm755 build/screensaver ~/.local/bin/screensaver
+
 # Everything a change has to pass. The tests draw off-screen on this computer's GPU.
 check: veil-ready shaders-check
     mkdir -p build
