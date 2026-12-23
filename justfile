@@ -8,6 +8,10 @@ build: veil-ready
     mkdir -p build
     odin build src {{flags}} -o:speed -define:VEIL_VALIDATION=false -out:build/screensaver
 
+# Open the screensaver in a window.
+run *args: build
+    ./build/screensaver {{args}}
+
 # Everything a change has to pass. The tests draw off-screen on this computer's GPU.
 check: veil-ready
     mkdir -p build

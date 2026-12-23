@@ -13,10 +13,10 @@ import backend "veil:graphics/backend"
 import "drawing"
 
 Options :: struct {
-	shot:  string `args:"required" usage:"save one frame to this PNG"`,
-	at:    f64 `usage:"seconds since the start"`,
-	size:  string `usage:"WIDTHxHEIGHT in pixels, 2560x1440 by default"`,
-	scale: f32 `usage:"pixels per logical pixel, 1 by default"`,
+	shot:  string `usage:"save one frame to this PNG instead of opening a window"`,
+	at:    f64 `usage:"with -shot: seconds since the start"`,
+	size:  string `usage:"with -shot: WIDTHxHEIGHT in pixels, 2560x1440 by default"`,
+	scale: f32 `usage:"with -shot: pixels per logical pixel, 1 by default"`,
 }
 
 main :: proc() {
@@ -30,6 +30,10 @@ main :: proc() {
 	config: drawing.Config
 	config.wallpaper, config.colors = config_read(os.get_env("HOME", context.allocator))
 
+	if options.shot == "" {
+		if !window_run(config) do fail("could not open the screensaver window")
+		return
+	}
 	size, ok := size_parse(options.size)
 	if !ok do usage_error("-size wants WIDTHxHEIGHT, not %q", options.size)
 	if !(options.scale > 0) do usage_error("-scale must be above 0")
