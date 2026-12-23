@@ -23,6 +23,7 @@ Needs Odin, just, `slangc`, a Vulkan 1.3 driver, and a Veil checkout beside this
 just build                      # makes build/screensaver
 just run                        # builds, then covers every screen of this session
 just install                    # checks, builds and copies it to ~/.local/bin
+just uninstall
 just check
 just veil=/path/to/veil build   # or set VEIL
 ```

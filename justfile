@@ -17,6 +17,9 @@ run *args: build
 install: check build
     install -Dm755 build/screensaver ~/.local/bin/screensaver
 
+uninstall:
+    rm -f ~/.local/bin/screensaver
+
 # Everything a change has to pass. The tests draw off-screen on this computer's GPU.
 check: veil-ready shaders-check
     mkdir -p build
