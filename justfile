@@ -1,6 +1,6 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
-veil_rev := "21daca9"
+veil_rev := "21daca9ed3d69c80de35cbd46b2d9f05d984f172"
 veil_vendored := justfile_directory() / "vendor/veil"
 # To work on both at once: `just veil=../veil build`, or set VEIL.
 veil := env("VEIL", veil_vendored)
