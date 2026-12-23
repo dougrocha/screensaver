@@ -14,7 +14,7 @@ import "drawing"
 
 Options :: struct {
 	scene: string `usage:"wallpaper (default) or contours"`,
-	shot:  string `usage:"save one frame to this PNG instead of opening a window"`,
+	shot:  string `usage:"save one frame to this PNG instead of covering the screens"`,
 	at:    f64 `usage:"with -shot: seconds since the start"`,
 	size:  string `usage:"with -shot: WIDTHxHEIGHT in pixels, 2560x1440 by default"`,
 	scale: f32 `usage:"with -shot: pixels per logical pixel, 1 by default"`,
@@ -41,7 +41,12 @@ main :: proc() {
 	config.wallpaper, config.colors = config_read(os.get_env("HOME", context.allocator))
 
 	if options.shot == "" {
-		if !window_run(config) do fail("could not open the screensaver window")
+		// Not a failure: the screensaver is on screen.
+		if already_running() {
+			fmt.eprintln("screensaver: already running")
+			return
+		}
+		if problem := overlays_run(config); problem != "" do fail("screensaver: %s", problem)
 		return
 	}
 	size, ok := size_parse(options.size)

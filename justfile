@@ -9,7 +9,7 @@ build: veil-ready
     mkdir -p build
     odin build src {{flags}} -o:speed -define:VEIL_VALIDATION=false -out:build/screensaver
 
-# Open the screensaver in a window.
+# Cover every screen of the session this runs in, until a key or the mouse.
 run *args: build
     ./build/screensaver {{args}}
 
@@ -17,7 +17,7 @@ run *args: build
 check: veil-ready shaders-check
     mkdir -p build
     odin check src {{flags}} -vet -vet-packages:main,drawing
-    odin test src {{flags}} -out:build/test-config
+    odin test src {{flags}} -out:build/test-main
     odin test src/drawing {{flags}} -out:build/test-drawing
 
 # Bake the shader to the committed SPIR-V.
@@ -40,6 +40,9 @@ veil-ready:
     set -euo pipefail
     veil='{{veil}}'
     [ -d "$veil/src/draw" ] || { echo "no Veil checkout at $veil: pass veil=<path> or set VEIL" >&2; exit 1; }
-    for file in odin-vma/libvma_linux_x86_64.a odin-wayland/wayland.odin odin-wayland/xdg/shell.odin; do
+    # veil-prepare can't help a Veil that is too old to have these.
+    [ -f "$veil/shared/odin-wayland/protocols/wlr-layer-shell-unstable-v1.xml" ] ||
+        { echo "the Veil at $veil has no layer-shell overlays: pass veil=<path> to one that has, or set VEIL" >&2; exit 1; }
+    for file in odin-vma/libvma_linux_x86_64.a odin-wayland/{wayland,xdg/shell,wlr/layer-shell,wp/viewporter}.odin; do
         [ -f "$veil/shared/$file" ] || { echo "$veil lacks shared/$file: run just veil='$veil' veil-prepare" >&2; exit 1; }
     done
