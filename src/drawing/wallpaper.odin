@@ -10,7 +10,7 @@ import "veil:draw"
 import backend "veil:graphics/backend"
 import txt "veil:text"
 
-// From quickshell's screensaver: the wallpaper is larger than the screen and pans from one corner to
+// The wallpaper is larger than the screen and pans from one corner to
 // the other and back.
 @(private)
 ZOOM :: 1.12
@@ -84,7 +84,7 @@ wallpaper_load :: proc(d: ^Drawing, path: string) -> Wallpaper {
 	return {texture, {f32(width), f32(height)}}
 }
 
-// Puts an image with transparency over black, as quickshell's black window shows it. The renderer
+// Puts an image with transparency over black. The renderer
 // would otherwise read straight alpha as premultiplied.
 @(private = "file")
 flatten :: proc(pixels: []u8) {

@@ -1,4 +1,4 @@
-// The settings come from the files the quickshell screensaver reads, so both follow the theme.
+// The wallpaper and the colours come from the desktop's own files, so the screensaver follows the theme.
 package main
 
 import "core:encoding/hex"

@@ -5,7 +5,7 @@ import "core:slice"
 import "veil:draw"
 import backend "veil:graphics/backend"
 
-@(private = "file")
+@(private)
 CONTOURS_SPV :: #load("contours.spv", []u32)
 
 // A full-screen fragment shader. It returns light to add, with alpha 0.
@@ -15,7 +15,7 @@ Shader_Scene :: struct {
 	pipeline: backend.Pipeline,
 }
 
-// What shaders/contours.slang reads.
+// The same struct as in shaders/screensaver.slang.
 @(private = "file")
 Push :: struct {
 	resolution: [2]f32,
@@ -27,8 +27,7 @@ Push :: struct {
 }
 
 @(private)
-contours_create :: proc(ctx: ^backend.Context) -> Shader_Scene {
-	code := CONTOURS_SPV
+shader_scene_create :: proc(ctx: ^backend.Context, code: []u32) -> Shader_Scene {
 	shader := backend.shader_create(
 		ctx,
 		{code = slice.to_bytes(code), entry_points = {{"vertex_main", .Vertex}, {"fragment_main", .Fragment}}},

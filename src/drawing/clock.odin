@@ -7,7 +7,7 @@ import "core:strings"
 import "veil:draw"
 import txt "veil:text"
 
-// From quickshell's theme, in logical pixels.
+// Sizes are in logical pixels.
 @(private = "file")
 TIME_STYLE :: txt.Style {
 	family   = .UI,

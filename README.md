@@ -9,6 +9,7 @@ It shows the wallpaper from `~/.config/hypr/colors.conf`, panning slowly and dim
 ```sh
 screensaver                     # the wallpaper
 screensaver -scene:contours
+screensaver -scene:my.slang     # your own shader
 ```
 
 It ends on a key press, a mouse button, the wheel, or the pointer moving more than 12 logical pixels, and on SIGINT or SIGTERM. All of those exit with 0. Anything else means it could not run, so a caller can fall back. A second copy exits with 0 and leaves the first one running.
@@ -38,6 +39,8 @@ just run -shot:frame.png -scene:contours -at:200 -size:2560x1440
 
 `-at` is the time in seconds since the start, which sets the pan and the shader. The clock shows the time it is now. This needs a GPU, and no compositor.
 
-## Shader
+## Shaders
+
+For a scene of your own, copy `shaders/example.slang`. A scene defines `fragment_main`, and `#include "screensaver.slang"` gives it `pc`: the resolution, the time, the clock's place and the accent colour. The program has that file built in, so yours can be anywhere. Its light is added to a dark screen that already has the clock. There are no textures. It is compiled at each start, which needs `slangc` on `PATH`; an error is printed and nothing covers the screen.
 
 `shaders/contours.slang` is baked to `src/drawing/contours.spv`, which is committed. After an edit, run `just shaders`.

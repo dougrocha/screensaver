@@ -27,7 +27,7 @@ check: veil-ready shaders-check
     odin test src {{flags}} -out:build/test-main
     odin test src/drawing {{flags}} -out:build/test-drawing
 
-# Bake the shader to the committed SPIR-V.
+# Bake the contours to the committed SPIR-V.
 shaders:
     slangc shaders/contours.slang {{slangc_flags}} -o src/drawing/contours.spv
 

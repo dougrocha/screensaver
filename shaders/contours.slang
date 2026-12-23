@@ -1,25 +1,9 @@
 // Contour lines of a height field that slowly changes shape, drawn as light added to the frame.
 
-struct Push {
-    float2 resolution;
-    float2 clock;       // centre of the clock, in pixels
-    float2 quiet;       // radii of the ellipse around it where the lines fade
-    float time;         // seconds
-    float line_width;   // pixels
-    float4 color;
-};
-
-[[vk_push_constant]] Push pc;
+#include "screensaver.slang"
 
 static const float LEVELS = 8.0;
 static const float STRONG_EVERY = 3.0;
-
-[shader("vertex")]
-float4 vertex_main(uint vertex_index : SV_VertexID) : SV_Position {
-    // One triangle that covers the target.
-    let corner = float2(float((vertex_index << 1) & 2), float(vertex_index & 2));
-    return float4(corner * 2.0 - 1.0, 0.0, 1.0);
-}
 
 // Integer, so that neighbouring cells agree on the corners they share to the last bit.
 uint hash(int3 cell) {

@@ -66,9 +66,9 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	testing.expect_value(t, plain[0], BACKGROUND.r)
 	testing.expect(t, brightest_in_middle(plain) > 240, "no clock over the plain background")
 
-	early := frame(t, {scene = .Contours, colors = colors}, 0)
+	early := frame(t, {scene = .Shader, colors = colors}, 0)
 	defer delete(early)
-	later := frame(t, {scene = .Contours, colors = colors}, 60)
+	later := frame(t, {scene = .Shader, colors = colors}, 60)
 	defer delete(later)
 	lit, changed: int
 	// Away from the clock.

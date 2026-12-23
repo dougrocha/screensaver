@@ -16,7 +16,7 @@ BACKGROUND :: draw.Color{0x0A, 0x0A, 0x0A, 0xFF}
 
 Scene_Kind :: enum {
 	Wallpaper,
-	Contours,
+	Shader,
 }
 
 // The shell's palette.
@@ -27,6 +27,7 @@ Colors :: struct {
 Config :: struct {
 	scene:     Scene_Kind,
 	wallpaper: string, // a path; empty or unreadable leaves the background plain
+	shader:    []u32, // SPIR-V for .Shader; empty is the contours
 	colors:    Colors,
 }
 
@@ -61,8 +62,8 @@ init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 	switch config.scene {
 	case .Wallpaper:
 		d.scene = wallpaper_load(d, config.wallpaper)
-	case .Contours:
-		d.scene = contours_create(ctx)
+	case .Shader:
+		d.scene = shader_scene_create(ctx, config.shader if len(config.shader) > 0 else CONTOURS_SPV)
 	}
 	return true
 }

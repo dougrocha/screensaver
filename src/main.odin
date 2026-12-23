@@ -13,7 +13,7 @@ import backend "veil:graphics/backend"
 import "drawing"
 
 Options :: struct {
-	scene: string `usage:"wallpaper (default) or contours"`,
+	scene: string `usage:"wallpaper (default), contours, or the path of a .slang file"`,
 	shot:  string `usage:"save one frame to this PNG instead of covering the screens"`,
 	at:    f64 `usage:"with -shot: seconds since the start"`,
 	size:  string `usage:"with -shot: WIDTHxHEIGHT in pixels, 2560x1440 by default"`,
@@ -34,9 +34,13 @@ main :: proc() {
 	case "wallpaper":
 		config.scene = .Wallpaper
 	case "contours":
-		config.scene = .Contours
+		config.scene = .Shader
 	case:
-		usage_error("unknown scene %q", options.scene)
+		if !strings.has_suffix(options.scene, ".slang") do usage_error("unknown scene %q", options.scene)
+		problem: string
+		config.scene = .Shader
+		config.shader, problem = shader_compile(options.scene)
+		if problem != "" do fail("screensaver: %s: %s", options.scene, problem)
 	}
 	config.wallpaper, config.colors = config_read(os.get_env("HOME", context.allocator))
 

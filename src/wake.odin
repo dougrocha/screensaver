@@ -5,7 +5,7 @@ import "core:math/linalg"
 
 import "veil:input"
 
-// quickshell's wakeDistance: how far the pointer may go from where it rests, in logical pixels.
+// How far the pointer may go from where it rests, in logical pixels.
 WAKE_DISTANCE :: 12
 // The compositor moves the pointer by itself as an overlay opens and as outputs change, so a move
 // this soon after either only says where the pointer rests now.
