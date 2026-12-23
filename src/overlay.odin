@@ -31,7 +31,6 @@ Screen :: struct {
 	next_draw_at: f64,
 }
 
-@(private = "file")
 stopped: bool
 @(private = "file")
 system: platform.Platform
@@ -50,10 +49,12 @@ already_running :: proc() -> bool {
 	return linux.flock(fd, {.EX, .NB}) == .EAGAIN
 }
 
-overlays_run :: proc(config: drawing.Config) -> (problem: string) {
+stop_on_signals :: proc() {
 	posix.signal(.SIGINT, stop)
 	posix.signal(.SIGTERM, stop)
+}
 
+overlays_run :: proc(config: drawing.Config) -> (problem: string) {
 	if !platform.init(&system) do return "cannot connect to a Wayland compositor"
 	defer platform.shutdown(&system)
 

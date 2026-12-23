@@ -29,6 +29,8 @@ main :: proc() {
 	}
 	flags.parse_or_exit(&options, os.args, .Odin)
 
+	if options.shot == "" do stop_on_signals()
+
 	dir := config_dir()
 	settings := settings_read(dir)
 	if options.scene != "" do settings.scene = options.scene
@@ -44,6 +46,7 @@ main :: proc() {
 	case:
 		path := scene_shader_path(settings.scene, dir)
 		code, problem := shader_compile(path)
+		if stopped do return
 		if problem != "" do fail("screensaver: %s: %s", path, problem)
 		config.scene = code
 	}
