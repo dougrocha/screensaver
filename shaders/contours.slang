@@ -52,10 +52,10 @@ float4 fragment_main(float4 position : SV_Position) : SV_Target {
     let glow = exp(-distance / (pc.line_width * 6.0));
     var light = (line * (strong ? 1.0 : 0.6) + glow * 0.12) * (0.04 + 0.5 * lamp);
 
-    let from_clock = length((px - pc.clock) / pc.quiet);
+    let from_clock = length((px - pc.clock) / pc.clock_radii);
     light *= lerp(0.12, 1.0, smoothstep(0.7, 1.5, from_clock));
 
     let dither = float(hash(int3(int2(px), 0)) & 255u) / 255.0 - 0.5;
     let color = max(pc.color.rgb * light + (light > 0.002 ? dither / 255.0 : 0.0), 0.0);
-    return float4(color, 0.0);
+    return added_light(color);
 }

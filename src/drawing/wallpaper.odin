@@ -14,8 +14,8 @@ import txt "veil:text"
 ZOOM :: 1.12
 @(private)
 PAN_SECONDS :: 60
-@(private = "file")
-DIM :: draw.Color{0, 0, 0, 89}
+@(private)
+DIM_PERCENT :: 35
 
 @(private = "file")
 MAX_SIDE :: 16384
@@ -55,7 +55,7 @@ wallpaper_load :: proc(d: ^Drawing, path: string) -> Wallpaper {
 		return {}
 	}
 
-	flatten(decoded[:int(width) * int(height) * 4])
+	composite_onto_black(decoded[:int(width) * int(height) * 4])
 
 	w, h := u32(width), u32(height)
 	mips := draw.mip_count(w, h)
@@ -74,12 +74,12 @@ wallpaper_load :: proc(d: ^Drawing, path: string) -> Wallpaper {
 		release = proc(data: []u8) {delete(data)}
 		w, h = max(w / 2, 1), max(h / 2, 1)
 	}
-	upload(d, texture)
+	upload_before_first_frame(d, texture)
 	return {texture, {f32(width), f32(height)}}
 }
 
 @(private = "file")
-flatten :: proc(pixels: []u8) {
+composite_onto_black :: proc(pixels: []u8) {
 	for i := 0; i < len(pixels); i += 4 {
 		alpha := int(pixels[i + 3])
 		if alpha == 255 do continue
@@ -108,7 +108,7 @@ halve :: proc(src: []u8, width, height: int) -> []u8 {
 }
 
 @(private = "file")
-upload :: proc(d: ^Drawing, texture: draw.Texture) {
+upload_before_first_frame :: proc(d: ^Drawing, texture: draw.Texture) {
 	scrap := backend.render_target_create(d.ctx, {1, 1, 1}, FORMAT, {.ColorAttachment})
 	defer backend.image_destroy(d.ctx, scrap)
 	draw.list_reset(&d.list, {0, 0, 1, 1})
@@ -147,5 +147,5 @@ wallpaper_draw :: proc(l: ^draw.List, w: Wallpaper, size: [2]f32, seconds: f64) 
 	if w.texture == {} do return
 	rect := pan_rect(size, seconds)
 	draw.image(l, rect, w.texture, cover_uv(w.size, {rect.w, rect.h}))
-	draw.rect(l, {0, 0, size.x, size.y}, DIM)
+	draw.rect(l, {0, 0, size.x, size.y}, {0, 0, 0, DIM_PERCENT * 255 / 100})
 }

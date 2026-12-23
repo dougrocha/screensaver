@@ -17,16 +17,18 @@ import "drawing"
 FRAME_SECONDS :: 1.0 / 30
 @(private = "file")
 RETRY_SECONDS :: 0.01
+@(private = "file")
+UNCOVERED_OUTPUT_RETRY_MS :: 100
 
 @(private = "file")
 Screen :: struct {
-	output:    u32,
-	window:    ^platform.Window,
-	surface:   backend.Surface,
-	swapchain: backend.Swapchain,
-	pointer:   Pointer,
-	seen:      int,
-	next:      f64,
+	output:       u32,
+	window:       ^platform.Window,
+	surface:      backend.Surface,
+	swapchain:    backend.Swapchain,
+	pointer:      Pointer,
+	events_seen:  int,
+	next_draw_at: f64,
 }
 
 @(private = "file")
@@ -87,10 +89,10 @@ overlays_run :: proc(config: drawing.Config) -> (problem: string) {
 		now = platform.now()
 		for s in screens {
 			if !platform.window_can_draw(s.window) do continue
-			timeout = min(timeout, u32(math.ceil(max(s.next - now, 0) * 1000)))
+			timeout = min(timeout, u32(math.ceil(max(s.next_draw_at - now, 0) * 1000)))
 		}
 		for o in system.outputs {
-			if !output_covered(screens[:], o.id) do timeout = min(timeout, 100)
+			if !output_covered(screens[:], o.id) do timeout = min(timeout, UNCOVERED_OUTPUT_RETRY_MS)
 		}
 		platform.wait(&system, timeout)
 	}
@@ -102,13 +104,11 @@ screens_match_outputs :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) 
 	changed := false
 	#reverse for &s, i in screens {
 		if !s.window.closed && output_listed(s.output) do continue
-		backend.device_wait_idle(ctx)
 		screen_close(ctx, &s)
 		ordered_remove(screens, i)
 		changed = true
 	}
-	for i := 0; i < len(system.outputs); i += 1 {
-		id := system.outputs[i].id
+	for id in output_ids() {
 		if output_covered(screens[:], id) do continue
 		window, err := platform.window_create_overlay(&system, id, "screensaver")
 		switch err {
@@ -147,6 +147,13 @@ screens_match_outputs :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) 
 }
 
 @(private = "file")
+output_ids :: proc() -> []u32 {
+	ids := make([]u32, len(system.outputs), context.temp_allocator)
+	for o, i in system.outputs do ids[i] = o.id
+	return ids
+}
+
+@(private = "file")
 output_listed :: proc(id: u32) -> bool {
 	for o in system.outputs {
 		if o.id == id do return true
@@ -164,34 +171,46 @@ output_covered :: proc(screens: []Screen, id: u32) -> bool {
 
 @(private = "file")
 screen_woken :: proc(s: ^Screen, now: f64) -> bool {
-	events := s.window.events[:]
-	from := s.seen
-	if from > 0 {
-		if _, move := events[from - 1].(input.Mouse_Move); move do from -= 1
-	}
-	s.seen = len(events)
-	for event in events[from:] {
+	for event in events_take_unseen(s) {
 		if wakes(&s.pointer, event, s.window.scale, now) do return true
 	}
 	return false
 }
 
 @(private = "file")
+events_take_unseen :: proc(s: ^Screen) -> []input.Event {
+	events := s.window.events[:]
+	from := s.events_seen
+	if from > 0 {
+		_, last_seen_may_have_moved_on := events[from - 1].(input.Mouse_Move)
+		if last_seen_may_have_moved_on do from -= 1
+	}
+	s.events_seen = len(events)
+	return events[from:]
+}
+
+@(private = "file")
+next_shared_beat :: proc(now: f64) -> f64 {
+	return (math.floor(now / FRAME_SECONDS) + 1) * FRAME_SECONDS
+}
+
+@(private = "file")
 screen_draw :: proc(ctx: ^backend.Context, s: ^Screen, d: ^drawing.Drawing, now: f64, at: drawing.Moment) {
 	w := s.window
-	if !platform.window_can_draw(w) || !(w.damaged || now >= s.next) do return
+	if !platform.window_can_draw(w) || !(w.damaged || now >= s.next_draw_at) do return
 	platform.window_begin_frame(w)
-	s.seen = 0
-	s.next = (math.floor(now / FRAME_SECONDS) + 1) * FRAME_SECONDS
+	s.events_seen = 0
+	s.next_draw_at = next_shared_beat(now)
 	if cmd, ok := backend.frame_begin(ctx, &s.swapchain, u32(w.client.x), u32(w.client.y)); ok {
 		drawing.render(d, cmd, backend.frame_backbuffer(&s.swapchain), w.scale, at)
 		if platform.window_present(w, backend.frame_end_direct, ctx, &s.swapchain, cmd) do return
 	}
-	s.next = now + RETRY_SECONDS
+	s.next_draw_at = now + RETRY_SECONDS
 }
 
 @(private = "file")
 screen_close :: proc(ctx: ^backend.Context, s: ^Screen) {
+	backend.device_wait_idle(ctx)
 	backend.swapchain_destroy(ctx, &s.swapchain)
 	backend.surface_destroy(ctx, s.surface)
 	platform.window_destroy(s.window)
@@ -199,7 +218,6 @@ screen_close :: proc(ctx: ^backend.Context, s: ^Screen) {
 
 @(private = "file")
 screens_destroy :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) {
-	backend.device_wait_idle(ctx)
 	for &s in screens do screen_close(ctx, &s)
 	delete(screens^)
 }
@@ -207,5 +225,10 @@ screens_destroy :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) {
 @(private = "file")
 stop :: proc "c" (_: posix.Signal) {
 	stopped = true
-	if system.wake_fd > 0 do platform.wake(&system)
+	if can_be_woken() do platform.wake(&system)
+}
+
+@(private = "file")
+can_be_woken :: proc "contextless" () -> bool {
+	return system.wake_fd > 0
 }

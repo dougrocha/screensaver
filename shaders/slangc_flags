@@ -1,0 +1,1 @@
+-target spirv -fvk-use-entrypoint-name -entry vertex_main -stage vertex -entry fragment_main -stage fragment

@@ -29,20 +29,21 @@ main :: proc() {
 	}
 	flags.parse_or_exit(&options, os.args, .Odin)
 
-	config: drawing.Config
+	wallpaper, colors := config_read(os.get_env("HOME", context.allocator))
+	config := drawing.Config {
+		colors = colors,
+	}
 	switch options.scene {
 	case "wallpaper":
-		config.scene = .Wallpaper
+		config.scene = drawing.Wallpaper_Path(wallpaper)
 	case "contours":
-		config.scene = .Shader
+		config.scene = drawing.contours()
 	case:
 		if !strings.has_suffix(options.scene, ".slang") do usage_error("unknown scene %q", options.scene)
-		problem: string
-		config.scene = .Shader
-		config.shader, problem = shader_compile(options.scene)
+		code, problem := shader_compile(options.scene)
 		if problem != "" do fail("screensaver: %s: %s", options.scene, problem)
+		config.scene = code
 	}
-	config.wallpaper, config.colors = config_read(os.get_env("HOME", context.allocator))
 
 	if options.shot == "" {
 		if already_running() {

@@ -12,20 +12,21 @@ FORMAT :: backend.Format.Bgra8_Unorm
 @(private)
 BACKGROUND :: draw.Color{0x0A, 0x0A, 0x0A, 0xFF}
 
-Scene_Kind :: enum {
-	Wallpaper,
-	Shader,
-}
-
 Colors :: struct {
 	text, subtext, accent: draw.Color,
 }
 
+Wallpaper_Path :: distinct string
+Shader_Code :: distinct []u32
+
+Scene_Source :: union #no_nil {
+	Wallpaper_Path,
+	Shader_Code,
+}
+
 Config :: struct {
-	scene:     Scene_Kind,
-	wallpaper: string,
-	shader:    []u32,
-	colors:    Colors,
+	scene:  Scene_Source,
+	colors: Colors,
 }
 
 Moment :: struct {
@@ -53,11 +54,11 @@ init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 	d.colors = config.colors
 	txt.linux_system_init(&d.text, .Grayscale) or_return
 	draw.renderer_init(&d.renderer, {ctx = ctx, text = &d.text, target_format = FORMAT}) or_return
-	switch config.scene {
-	case .Wallpaper:
-		d.scene = wallpaper_load(d, config.wallpaper)
-	case .Shader:
-		d.scene = shader_scene_create(ctx, config.shader if len(config.shader) > 0 else CONTOURS_SPV)
+	switch source in config.scene {
+	case Wallpaper_Path:
+		d.scene = wallpaper_load(d, string(source))
+	case Shader_Code:
+		d.scene = shader_scene_create(ctx, source)
 	}
 	return true
 }
@@ -85,13 +86,18 @@ render :: proc(d: ^Drawing, cmd: backend.CommandBuffer, target: backend.Image, s
 	case Wallpaper:
 		wallpaper_draw(&d.list, s, size, now.seconds)
 	case Shader_Scene:
-		turn := now.seconds * math.TAU
-		center += {f32(math.sin(turn / 240)) * 24, f32(math.sin(turn / 170)) * 16} * scale
+		center += burn_in_drift(now.seconds) * scale
 	}
 	clock := clock_draw(d, center, scale, now.local)
 
 	draw.render(&d.renderer, cmd, target, &d.list, BACKGROUND, txt.FREETYPE_GAMMA)
 	if s, ok := d.scene.(Shader_Scene); ok {
-		shader_scene_draw(s, cmd, target, size, clock, scale, now.seconds, d.colors.accent)
+		shader_scene_add_light(s, cmd, target, size, clock, scale, now.seconds, d.colors.accent)
 	}
+}
+
+@(private = "file")
+burn_in_drift :: proc(seconds: f64) -> [2]f32 {
+	turn := seconds * math.TAU
+	return {f32(math.sin(turn / 240)) * 24, f32(math.sin(turn / 170)) * 16}
 }

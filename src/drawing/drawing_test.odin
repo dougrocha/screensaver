@@ -46,27 +46,28 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	if !testing.expect_value(t, err, nil) do return
 	defer os.remove_all(dir)
 	image, _ := filepath.join({dir, "grey.png"}, context.temp_allocator)
-	grey: [4 * 4 * 3]u8 = 200
+	GREY :: 200
+	grey: [4 * 4 * 3]u8 = GREY
 	name := strings.clone_to_cstring(image, context.temp_allocator)
 	if !testing.expect(t, stbi.write_png(name, 4, 4, 3, raw_data(grey[:]), 12) != 0) do return
 
 	colors := Colors{{255, 255, 255, 255}, {200, 200, 200, 255}, {255, 128, 0, 255}}
-	wallpaper := frame(t, {wallpaper = image, colors = colors}, 0)
+	wallpaper := frame(t, {scene = Wallpaper_Path(image), colors = colors}, 0)
 	defer delete(wallpaper)
-	testing.expect_value(t, wallpaper[0], 130)
+	testing.expect_value(t, wallpaper[0], GREY * (100 - DIM_PERCENT) / 100)
 	testing.expect(t, brightest_in_middle(wallpaper) > 240, "no clock over the wallpaper")
 
 	broken, _ := filepath.join({dir, "broken.png"}, context.temp_allocator)
 	testing.expect_value(t, os.write_entire_file(broken, "not an image"), nil)
 	context.logger.lowest_level = .Error
-	plain := frame(t, {wallpaper = broken, colors = colors}, 0)
+	plain := frame(t, {scene = Wallpaper_Path(broken), colors = colors}, 0)
 	defer delete(plain)
 	testing.expect_value(t, plain[0], BACKGROUND.r)
 	testing.expect(t, brightest_in_middle(plain) > 240, "no clock over the plain background")
 
-	early := frame(t, {scene = .Shader, colors = colors}, 0)
+	early := frame(t, {scene = contours(), colors = colors}, 0)
 	defer delete(early)
-	later := frame(t, {scene = .Shader, colors = colors}, 60)
+	later := frame(t, {scene = contours(), colors = colors}, 60)
 	defer delete(later)
 	lit, changed: int
 	for i := 0; i < int(SIZE.x * SIZE.y / 4) * 4; i += 4 {

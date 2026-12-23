@@ -5,8 +5,12 @@ import "core:slice"
 import "veil:draw"
 import backend "veil:graphics/backend"
 
-@(private)
-CONTOURS_SPV :: #load("contours.spv", []u32)
+@(private = "file")
+CONTOURS_SPV := #load("contours.spv", []u32)
+
+contours :: proc() -> Shader_Code {
+	return Shader_Code(CONTOURS_SPV)
+}
 
 @(private)
 Shader_Scene :: struct {
@@ -16,19 +20,22 @@ Shader_Scene :: struct {
 
 @(private = "file")
 Push :: struct {
-	resolution: [2]f32,
-	clock:      [2]f32,
-	quiet:      [2]f32,
-	time:       f32,
-	line_width: f32,
-	color:      [4]f32,
+	resolution:  [2]f32,
+	clock:       [2]f32,
+	clock_radii: [2]f32,
+	time:        f32,
+	line_width:  f32,
+	color:       [4]f32,
 }
 
 @(private)
-shader_scene_create :: proc(ctx: ^backend.Context, code: []u32) -> Shader_Scene {
+shader_scene_create :: proc(ctx: ^backend.Context, code: Shader_Code) -> Shader_Scene {
 	shader := backend.shader_create(
 		ctx,
-		{code = slice.to_bytes(code), entry_points = {{"vertex_main", .Vertex}, {"fragment_main", .Fragment}}},
+		{
+			code = slice.to_bytes(([]u32)(code)),
+			entry_points = {{"vertex_main", .Vertex}, {"fragment_main", .Fragment}},
+		},
 	)
 	attachments := backend.AttachmentLayout {
 		color_count = 1,
@@ -50,7 +57,7 @@ shader_scene_destroy :: proc(ctx: ^backend.Context, s: Shader_Scene) {
 }
 
 @(private)
-shader_scene_draw :: proc(
+shader_scene_add_light :: proc(
 	s: Shader_Scene,
 	cmd: backend.CommandBuffer,
 	target: backend.Image,
@@ -61,12 +68,12 @@ shader_scene_draw :: proc(
 	color: draw.Color,
 ) {
 	push := Push {
-		resolution = size,
-		clock      = {clock.x + clock.w / 2, clock.y + clock.h / 2},
-		quiet      = {clock.w, clock.h},
-		time       = f32(seconds),
-		line_width = 1.3 * scale,
-		color      = {f32(color.r), f32(color.g), f32(color.b), f32(color.a)} / 255,
+		resolution  = size,
+		clock       = {clock.x + clock.w / 2, clock.y + clock.h / 2},
+		clock_radii = {clock.w, clock.h},
+		time        = f32(seconds),
+		line_width  = 1.3 * scale,
+		color       = {f32(color.r), f32(color.g), f32(color.b), f32(color.a)} / 255,
 	}
 	backend.image_barrier(cmd, target, .Color_Write, backend.ImageAspectFlags{.Color})
 	pass := backend.begin_render_pass(cmd, {color = {image = target}, load_op = .Load})
