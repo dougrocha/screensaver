@@ -3,6 +3,7 @@ set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 # The Veil checkout to build against: `just veil=/path/to/veil build`, or set $VEIL.
 veil := env("VEIL", justfile_directory() / ".." / "veil")
 flags := "-collection:veil='" + veil + "/src' -collection:shared='" + veil + "/shared' -custom-attribute:shader_shared"
+slangc_flags := "-target spirv -fvk-use-entrypoint-name -entry vertex_main -stage vertex -entry fragment_main -stage fragment"
 
 build: veil-ready
     mkdir -p build
@@ -13,11 +14,21 @@ run *args: build
     ./build/screensaver {{args}}
 
 # Everything a change has to pass. The tests draw off-screen on this computer's GPU.
-check: veil-ready
+check: veil-ready shaders-check
     mkdir -p build
     odin check src {{flags}} -vet -vet-packages:main,drawing
     odin test src {{flags}} -out:build/test-config
     odin test src/drawing {{flags}} -out:build/test-drawing
+
+# Bake the shader to the committed SPIR-V.
+shaders:
+    slangc shaders/contours.slang {{slangc_flags}} -o src/drawing/contours.spv
+
+# Fails when the committed SPIR-V is stale.
+shaders-check:
+    mkdir -p build
+    slangc shaders/contours.slang {{slangc_flags}} -o build/contours.spv
+    cmp -s build/contours.spv src/drawing/contours.spv || { echo "src/drawing/contours.spv is stale: run just shaders" >&2; exit 1; }
 
 # Build the files Veil generates. This writes to the Veil checkout, so nothing else here runs it.
 veil-prepare:

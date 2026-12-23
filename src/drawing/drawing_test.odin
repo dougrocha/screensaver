@@ -65,6 +65,19 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	defer delete(plain)
 	testing.expect_value(t, plain[0], BACKGROUND.r)
 	testing.expect(t, brightest_in_middle(plain) > 240, "no clock over the plain background")
+
+	early := frame(t, {scene = .Contours, colors = colors}, 0)
+	defer delete(early)
+	later := frame(t, {scene = .Contours, colors = colors}, 60)
+	defer delete(later)
+	lit, changed: int
+	// Away from the clock.
+	for i := 0; i < int(SIZE.x * SIZE.y / 4) * 4; i += 4 {
+		if early[i] > BACKGROUND.r + 10 do lit += 1
+		if abs(int(early[i]) - int(later[i])) > 10 do changed += 1
+	}
+	testing.expectf(t, lit > 100, "the scene lit %d pixels", lit)
+	testing.expectf(t, changed > 100, "the scene changed %d pixels in a minute", changed)
 }
 
 @(private = "file")

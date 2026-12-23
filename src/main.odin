@@ -13,6 +13,7 @@ import backend "veil:graphics/backend"
 import "drawing"
 
 Options :: struct {
+	scene: string `usage:"wallpaper (default) or contours"`,
 	shot:  string `usage:"save one frame to this PNG instead of opening a window"`,
 	at:    f64 `usage:"with -shot: seconds since the start"`,
 	size:  string `usage:"with -shot: WIDTHxHEIGHT in pixels, 2560x1440 by default"`,
@@ -22,12 +23,21 @@ Options :: struct {
 main :: proc() {
 	context.logger = log.create_console_logger(.Warning)
 	options := Options {
+		scene = "wallpaper",
 		size  = "2560x1440",
 		scale = 1,
 	}
 	flags.parse_or_exit(&options, os.args, .Odin)
 
 	config: drawing.Config
+	switch options.scene {
+	case "wallpaper":
+		config.scene = .Wallpaper
+	case "contours":
+		config.scene = .Contours
+	case:
+		usage_error("unknown scene %q", options.scene)
+	}
 	config.wallpaper, config.colors = config_read(os.get_env("HOME", context.allocator))
 
 	if options.shot == "" {
