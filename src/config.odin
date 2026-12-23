@@ -1,7 +1,7 @@
 package main
 
 import "core:encoding/hex"
-import "core:encoding/json"
+import "core:log"
 import "core:os"
 import "core:path/filepath"
 import "core:strings"
@@ -10,50 +10,81 @@ import "veil:draw"
 
 import "drawing"
 
-DEFAULT_COLORS :: drawing.Colors {
-	text    = {0xE9, 0xED, 0xE9, 0xFF},
-	subtext = {0xAB, 0xBB, 0xAD, 0xFF},
-	accent  = {0x9B, 0xD4, 0xA2, 0xFF},
+Settings :: struct {
+	scene:  string,
+	image:  string,
+	colors: drawing.Colors,
 }
 
-config_read :: proc(home: string) -> (wallpaper: string, colors: drawing.Colors) {
-	read :: proc(home, name: string) -> string {
-		path, _ := filepath.join({home, name}, context.temp_allocator)
-		data, _ := os.read_entire_file(path, context.temp_allocator)
-		return string(data)
-	}
-	wallpaper = strings.clone(wallpaper_from_conf(read(home, ".config/hypr/colors.conf")))
-	colors = colors_from_palette(read(home, ".config/quickshell/palette.json"))
-	return
+DEFAULT_SETTINGS :: Settings {
+	scene = "image",
+	colors = {text = {0xE9, 0xED, 0xE9, 0xFF}, subtext = {0xAB, 0xBB, 0xAD, 0xFF}, accent = {0x9B, 0xD4, 0xA2, 0xFF}},
 }
 
-wallpaper_from_conf :: proc(conf: string) -> string {
-	rest := conf
-	for line in strings.split_lines_iterator(&rest) {
-		if !strings.has_prefix(line, "$image") do continue
-		after := strings.trim_left_space(line[len("$image"):])
-		if !strings.has_prefix(after, "=") do continue
-		if value := strings.trim_space(after[1:]); value != "" do return value
-	}
-	return ""
+config_dir :: proc() -> string {
+	base := os.get_env("XDG_CONFIG_HOME", context.allocator)
+	if base == "" do base = expand_home("~/.config")
+	dir, _ := filepath.join({base, "screensaver"}, context.allocator)
+	return dir
 }
 
-colors_from_palette :: proc(palette: string) -> drawing.Colors {
-	Palette :: struct {
-		text, subtext, accent: string,
+settings_read :: proc(dir: string) -> Settings {
+	settings := DEFAULT_SETTINGS
+	for name in ([]string{"theme", "config"}) {
+		path, _ := filepath.join({dir, name}, context.temp_allocator)
+		data, err := os.read_entire_file(path, context.allocator)
+		if err == nil do settings_apply(&settings, string(data), name)
 	}
-	parsed: Palette
-	colors := DEFAULT_COLORS
-	if json.unmarshal_string(palette, &parsed, allocator = context.temp_allocator) != nil do return colors
-	color_from_hex(parsed.text, &colors.text)
-	color_from_hex(parsed.subtext, &colors.subtext)
-	color_from_hex(parsed.accent, &colors.accent)
-	return colors
+	return settings
+}
+
+settings_apply :: proc(settings: ^Settings, text, name: string) {
+	rest := text
+	for raw_line in strings.split_lines_iterator(&rest) {
+		line := strings.trim_space(raw_line)
+		if line == "" || line[0] == '#' do continue
+		key, equals, value := strings.partition(line, "=")
+		if equals == "" {
+			log.warnf("%s: expected `setting = value`, not %q", name, line)
+			continue
+		}
+		key, value = strings.trim_space(key), strings.trim_space(value)
+		ok := true
+		switch key {
+		case "scene":
+			settings.scene = value
+		case "image":
+			settings.image = value
+		case "text":
+			ok = color_from_hex(value, &settings.colors.text)
+		case "subtext":
+			ok = color_from_hex(value, &settings.colors.subtext)
+		case "accent":
+			ok = color_from_hex(value, &settings.colors.accent)
+		case:
+			log.warnf("%s: unknown setting %q", name, key)
+		}
+		if !ok do log.warnf("%s: %s wants #RRGGBB, not %q", name, key, value)
+	}
+}
+
+scene_shader_path :: proc(scene, dir: string) -> string {
+	if strings.has_suffix(scene, ".slang") do return expand_home(scene)
+	path, _ := filepath.join({dir, strings.concatenate({scene, ".slang"}, context.temp_allocator)}, context.allocator)
+	return path
+}
+
+expand_home :: proc(path: string) -> string {
+	if !strings.has_prefix(path, "~/") do return path
+	home := os.get_env("HOME", context.temp_allocator)
+	expanded, _ := filepath.join({home, path[2:]}, context.allocator)
+	return expanded
 }
 
 @(private = "file")
-color_from_hex :: proc(str: string, out: ^draw.Color) {
-	if len(str) != 7 || str[0] != '#' do return
-	bytes, ok := hex.decode(transmute([]u8)str[1:], context.temp_allocator)
-	if ok do out^ = {bytes[0], bytes[1], bytes[2], 0xFF}
+color_from_hex :: proc(str: string, out: ^draw.Color) -> bool {
+	if len(str) != 7 || str[0] != '#' do return false
+	bytes := hex.decode(transmute([]u8)str[1:], context.temp_allocator) or_return
+	out^ = {bytes[0], bytes[1], bytes[2], 0xFF}
+	return true
 }

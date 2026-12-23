@@ -13,7 +13,8 @@ import backend "veil:graphics/backend"
 import "drawing"
 
 Options :: struct {
-	scene: string `usage:"wallpaper (default), contours, or the path of a .slang file"`,
+	scene: string `usage:"image, contours, NAME for NAME.slang in the config folder, or the path of a .slang file"`,
+	image: string `usage:"the picture for the image scene"`,
 	shot:  string `usage:"save one frame to this PNG instead of covering the screens"`,
 	at:    f64 `usage:"with -shot: seconds since the start"`,
 	size:  string `usage:"with -shot: WIDTHxHEIGHT in pixels, 2560x1440 by default"`,
@@ -23,25 +24,27 @@ Options :: struct {
 main :: proc() {
 	context.logger = log.create_console_logger(.Warning)
 	options := Options {
-		scene = "wallpaper",
 		size  = "2560x1440",
 		scale = 1,
 	}
 	flags.parse_or_exit(&options, os.args, .Odin)
 
-	wallpaper, colors := config_read(os.get_env("HOME", context.allocator))
+	dir := config_dir()
+	settings := settings_read(dir)
+	if options.scene != "" do settings.scene = options.scene
+	if options.image != "" do settings.image = options.image
 	config := drawing.Config {
-		colors = colors,
+		colors = settings.colors,
 	}
-	switch options.scene {
-	case "wallpaper":
-		config.scene = drawing.Wallpaper_Path(wallpaper)
+	switch settings.scene {
+	case "image":
+		config.scene = drawing.Wallpaper_Path(expand_home(settings.image))
 	case "contours":
 		config.scene = drawing.contours()
 	case:
-		if !strings.has_suffix(options.scene, ".slang") do usage_error("unknown scene %q", options.scene)
-		code, problem := shader_compile(options.scene)
-		if problem != "" do fail("screensaver: %s: %s", options.scene, problem)
+		path := scene_shader_path(settings.scene, dir)
+		code, problem := shader_compile(path)
+		if problem != "" do fail("screensaver: %s: %s", path, problem)
 		config.scene = code
 	}
 
