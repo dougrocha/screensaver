@@ -97,6 +97,10 @@ overlays_run :: proc(config: drawing.Config) -> (problem: string) {
 			if !platform.window_can_draw(s.window) do continue
 			timeout = min(timeout, u32(math.ceil(max(s.next - now, 0) * 1000)))
 		}
+		// An output removed while others were being covered can shift one past its turn.
+		for o in system.outputs {
+			if !output_covered(screens[:], o.id) do timeout = min(timeout, 100)
+		}
 		platform.wait(&system, timeout)
 	}
 	return
