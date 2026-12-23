@@ -1,7 +1,9 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
-# The Veil checkout to build against: `just veil=/path/to/veil build`, or set $VEIL.
-veil := env("VEIL", justfile_directory() / ".." / "veil")
+veil_rev := "21daca9"
+veil_vendored := justfile_directory() / "vendor/veil"
+# To work on both at once: `just veil=../veil build`, or set VEIL.
+veil := env("VEIL", veil_vendored)
 flags := "-collection:veil='" + veil + "/src' -collection:shared='" + veil + "/shared' -custom-attribute:shader_shared"
 slangc_flags := "-target spirv -fvk-use-entrypoint-name -entry vertex_main -stage vertex -entry fragment_main -stage fragment"
 
@@ -37,19 +39,22 @@ shaders-check:
     slangc shaders/contours.slang {{slangc_flags}} -o build/contours.spv
     cmp -s build/contours.spv src/drawing/contours.spv || { echo "src/drawing/contours.spv is stale: run just shaders" >&2; exit 1; }
 
-# Build the files Veil generates. This writes to the Veil checkout, so nothing else here runs it.
-veil-prepare:
-    just --justfile '{{veil}}/justfile' vma wayland
-
+# Fetch Veil at veil_rev without its assets. A checkout passed as veil= is used as it is.
 [private]
 veil-ready:
     #!/usr/bin/env bash
     set -euo pipefail
     veil='{{veil}}'
-    [ -d "$veil/src/draw" ] || { echo "no Veil checkout at $veil: pass veil=<path> or set VEIL" >&2; exit 1; }
-    # veil-prepare can't help a Veil that is too old to have these.
-    [ -f "$veil/shared/odin-wayland/protocols/wlr-layer-shell-unstable-v1.xml" ] ||
-        { echo "the Veil at $veil has no layer-shell overlays: pass veil=<path> to one that has, or set VEIL" >&2; exit 1; }
-    for file in odin-vma/libvma_linux_x86_64.a odin-wayland/{wayland,xdg/shell,wlr/layer-shell,wp/viewporter}.odin; do
-        [ -f "$veil/shared/$file" ] || { echo "$veil lacks shared/$file: run just veil='$veil' veil-prepare" >&2; exit 1; }
-    done
+    if [ "$veil" != '{{veil_vendored}}' ]; then
+        [ -f "$veil/shared/odin-wayland/wlr/layer-shell.odin" ] && [ -f "$veil/shared/odin-vma/libvma_linux_x86_64.a" ] && exit 0
+        echo "$veil is not a prepared Veil: run just vma wayland there" >&2
+        exit 1
+    fi
+    ready=$veil/.git/ready
+    [ "$(cat "$ready" 2>/dev/null)" = '{{veil_rev}}' ] && exit 0
+    [ -d "$veil/.git" ] || git clone -q --filter=blob:none --sparse --no-checkout https://github.com/dougrocha/veil "$veil"
+    git -C "$veil" sparse-checkout set src shared
+    git -C "$veil" cat-file -e '{{veil_rev}}^{commit}' 2>/dev/null || git -C "$veil" fetch -q origin
+    git -C "$veil" checkout -q --detach '{{veil_rev}}'
+    just --justfile "$veil/justfile" vma wayland
+    echo '{{veil_rev}}' >"$ready"

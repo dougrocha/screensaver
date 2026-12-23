@@ -1,6 +1,6 @@
 # screensaver
 
-A screensaver for Linux and Wayland, written in Odin on [Veil](../veil). It covers every monitor until you press a key or use the mouse.
+A screensaver for Linux and Wayland, written in Odin on [Veil](https://github.com/dougrocha/veil). It covers every monitor until you press a key or use the mouse.
 
 It shows the wallpaper from `~/.config/hypr/colors.conf`, panning slowly and dimmed, with the time and date in the colours of `~/.config/quickshell/palette.json`. The other scene, `contours`, is a shader: contour lines of a slowly changing height field, in the palette's accent colour.
 
@@ -18,7 +18,7 @@ It needs a compositor with wlr layer shell. It knows nothing of the session lock
 
 ## Build
 
-Needs Odin, just, `slangc`, a Vulkan 1.3 driver, and a Veil checkout beside this one. Veil must have layer-shell overlays (`platform.window_create_overlay`). Images are read by stb_image: JPEG, PNG, BMP and GIF work, WebP and AVIF don't and leave the background plain.
+Needs Odin, just, a C++ compiler, `slangc`, a Vulkan 1.3 driver, wayland 1.23, wayland-protocols and libxkbcommon. The first build fetches [Veil](https://github.com/dougrocha/veil) into `vendor/veil`, at the commit `veil_rev` in the justfile names. Images are read by stb_image: JPEG, PNG, BMP and GIF work, WebP and AVIF don't and leave the background plain.
 
 ```sh
 just build                      # makes build/screensaver
@@ -26,10 +26,10 @@ just run                        # builds, then covers every screen of this sessi
 just install                    # checks, builds and copies it to ~/.local/bin
 just uninstall
 just check
-just veil=/path/to/veil build   # or set VEIL
+just veil=../veil build         # against your own Veil checkout
 ```
 
-Veil generates its Wayland bindings and builds VMA; git ignores both. A build stops with a message when they are missing, and `just veil-prepare` makes them. That is the only recipe that writes to the Veil checkout.
+To move to a newer Veil, change `veil_rev`.
 
 ## Save a frame
 
