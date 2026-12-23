@@ -45,7 +45,6 @@ main :: proc() {
 	config.wallpaper, config.colors = config_read(os.get_env("HOME", context.allocator))
 
 	if options.shot == "" {
-		// Not a failure: the screensaver is on screen.
 		if already_running() {
 			fmt.eprintln("screensaver: already running")
 			return
@@ -61,7 +60,6 @@ main :: proc() {
 	}
 }
 
-// The given time of the animation, with the clock showing the time it is now.
 moment :: proc(seconds: f64) -> drawing.Moment {
 	now := libc.time(nil)
 	return {seconds = seconds, local = libc.localtime(&now)^}
@@ -80,7 +78,6 @@ size_parse :: proc(str: string) -> (size: [2]u32, ok: bool) {
 	width, _, height := strings.partition(str, "x")
 	w := strconv.parse_uint(width, 10) or_return
 	h := strconv.parse_uint(height, 10) or_return
-	// The smallest limit a Vulkan device may have for an image side is far above any screen.
 	if w == 0 || h == 0 || w > 16384 || h > 16384 do return
 	return {u32(w), u32(h)}, true
 }

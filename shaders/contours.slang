@@ -1,11 +1,8 @@
-// Contour lines of a height field that slowly changes shape, drawn as light added to the frame.
-
 #include "screensaver.slang"
 
 static const float LEVELS = 8.0;
 static const float STRONG_EVERY = 3.0;
 
-// Integer, so that neighbouring cells agree on the corners they share to the last bit.
 uint hash(int3 cell) {
     uint h = uint(cell.x) * 0x8da6b343u ^ uint(cell.y) * 0xd8163841u ^ uint(cell.z) * 0xcb1ab31fu;
     h = (h ^ (h >> 16)) * 0x7feb352du;
@@ -19,7 +16,6 @@ float slope(int3 cell, float3 from_corner) {
     return dot(gradient, from_corner);
 }
 
-// Gradient noise, in about -1..1. The quintic blend keeps its contours free of kinks at cell edges.
 float noise(float3 p) {
     let cell = int3(floor(p));
     let f = frac(p);
@@ -36,7 +32,6 @@ float noise(float3 p) {
 }
 
 float height(float2 p, float t) {
-    // The second octave is turned, so that the two grids don't line up.
     let turned = float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y);
     return noise(float3(p, t)) + noise(float3(turned * 2.1 + 7.3, t * 1.3)) * 0.3;
 }
@@ -48,13 +43,11 @@ float4 fragment_main(float4 position : SV_Position) : SV_Target {
 
     let level = height(p + float2(pc.time * 0.004, 0.0), pc.time * 0.018) * LEVELS;
     let nearest = round(level);
-    // Distance to the nearest contour in pixels.
     let distance = abs(level - nearest) / max(fwidth(level), 1e-5);
     let strong = fmod(nearest, STRONG_EVERY) == 0.0;
     let width = strong ? pc.line_width * 1.6 : pc.line_width;
     let line = saturate(0.5 * width + 0.5 - distance);
 
-    // Light that wanders over the field, so that no part of it stays lit.
     let lamp = smoothstep(-0.25, 0.45, noise(float3(p * 0.9 + 31.0, pc.time * 0.03)));
     let glow = exp(-distance / (pc.line_width * 6.0));
     var light = (line * (strong ? 1.0 : 0.6) + glow * 0.12) * (0.04 + 0.5 * lamp);
@@ -62,9 +55,7 @@ float4 fragment_main(float4 position : SV_Position) : SV_Target {
     let from_clock = length((px - pc.clock) / pc.quiet);
     light *= lerp(0.12, 1.0, smoothstep(0.7, 1.5, from_clock));
 
-    // Dithered, because a dark gradient bands in eight bits.
     let dither = float(hash(int3(int2(px), 0)) & 255u) / 255.0 - 0.5;
     let color = max(pc.color.rgb * light + (light > 0.002 ? dither / 255.0 : 0.0), 0.0);
-    // Alpha stays 0: with premultiplied blending that adds the light to what is there.
     return float4(color, 0.0);
 }

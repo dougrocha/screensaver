@@ -1,4 +1,3 @@
-// The wallpaper and the colours come from the desktop's own files, so the screensaver follows the theme.
 package main
 
 import "core:encoding/hex"
@@ -11,14 +10,12 @@ import "veil:draw"
 
 import "drawing"
 
-// What the shell shows without a palette.
 DEFAULT_COLORS :: drawing.Colors {
 	text    = {0xE9, 0xED, 0xE9, 0xFF},
 	subtext = {0xAB, 0xBB, 0xAD, 0xFF},
 	accent  = {0x9B, 0xD4, 0xA2, 0xFF},
 }
 
-// The wallpaper is empty when none is set.
 config_read :: proc(home: string) -> (wallpaper: string, colors: drawing.Colors) {
 	read :: proc(home, name: string) -> string {
 		path, _ := filepath.join({home, name}, context.temp_allocator)
@@ -30,7 +27,6 @@ config_read :: proc(home: string) -> (wallpaper: string, colors: drawing.Colors)
 	return
 }
 
-// The value of the first `$image = ...` line. The result points into conf.
 wallpaper_from_conf :: proc(conf: string) -> string {
 	rest := conf
 	for line in strings.split_lines_iterator(&rest) {
@@ -42,7 +38,6 @@ wallpaper_from_conf :: proc(conf: string) -> string {
 	return ""
 }
 
-// palette is the shell's JSON of "#RRGGBB" strings. What it lacks keeps its default.
 colors_from_palette :: proc(palette: string) -> drawing.Colors {
 	Palette :: struct {
 		text, subtext, accent: string,

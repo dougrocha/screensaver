@@ -7,7 +7,6 @@ import "core:strings"
 import "veil:draw"
 import txt "veil:text"
 
-// Sizes are in logical pixels.
 @(private = "file")
 TIME_STYLE :: txt.Style {
 	family   = .UI,
@@ -23,7 +22,6 @@ DATE_STYLE :: txt.Style {
 @(private = "file")
 GAP :: 4
 
-// Draws the time over the date, centred on center, and returns the area they take.
 @(private)
 clock_draw :: proc(d: ^Drawing, center: [2]f32, scale: f32, local: libc.tm) -> draw.Rect {
 	local := local

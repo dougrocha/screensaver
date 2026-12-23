@@ -1,5 +1,3 @@
-// Draws one frame of the screensaver into an image: a scene, and the clock over it. The image gives
-// the size; the caller gives the scale and the time. Nothing here knows about windows.
 package drawing
 
 import "core:c/libc"
@@ -19,32 +17,28 @@ Scene_Kind :: enum {
 	Shader,
 }
 
-// The shell's palette.
 Colors :: struct {
 	text, subtext, accent: draw.Color,
 }
 
 Config :: struct {
 	scene:     Scene_Kind,
-	wallpaper: string, // a path; empty or unreadable leaves the background plain
-	shader:    []u32, // SPIR-V for .Shader; empty is the contours
+	wallpaper: string,
+	shader:    []u32,
 	colors:    Colors,
 }
 
 Moment :: struct {
-	seconds: f64, // since the screensaver started; drives all movement
-	local:   libc.tm, // what the clock shows
+	seconds: f64,
+	local:   libc.tm,
 }
 
-// A scene is a wallpaper, drawn as part of the list, or a fragment shader that adds its light to
-// the finished frame.
 @(private)
 Scene :: union {
 	Wallpaper,
 	Shader_Scene,
 }
 
-// Must not move after init: the renderer points at the text system.
 Drawing :: struct {
 	ctx:      ^backend.Context,
 	renderer: draw.Renderer,
@@ -81,7 +75,6 @@ destroy :: proc(d: ^Drawing) {
 	txt.system_destroy(&d.text)
 }
 
-// Records the frame into cmd. target is a FORMAT color attachment.
 render :: proc(d: ^Drawing, cmd: backend.CommandBuffer, target: backend.Image, scale: f32, now: Moment) {
 	extent := backend.image_desc(d.ctx, target).extent
 	size := [2]f32{f32(extent.width), f32(extent.height)}
@@ -92,7 +85,6 @@ render :: proc(d: ^Drawing, cmd: backend.CommandBuffer, target: backend.Image, s
 	case Wallpaper:
 		wallpaper_draw(&d.list, s, size, now.seconds)
 	case Shader_Scene:
-		// A bright clock that never moves would be the one thing burning into the screen.
 		turn := now.seconds * math.TAU
 		center += {f32(math.sin(turn / 240)) * 24, f32(math.sin(turn / 170)) * 16} * scale
 	}

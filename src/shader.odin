@@ -1,4 +1,3 @@
-// Compiles a scene shader of the user's own.
 package main
 
 import "core:mem"
@@ -10,7 +9,6 @@ import "core:strings"
 @(private = "file")
 PRELUDE :: #load("../shaders/screensaver.slang", string)
 
-// The SPIR-V of a Slang file that defines fragment_main. problem is slangc's own message when the file is wrong.
 shader_compile :: proc(path: string) -> (code: []u32, problem: string) {
 	if !os.exists(path) do return nil, "no such file"
 	dir, dir_err := os.make_directory_temp("", "screensaver-*", context.temp_allocator)
@@ -20,7 +18,6 @@ shader_compile :: proc(path: string) -> (code: []u32, problem: string) {
 	out, _ := filepath.join({dir, "out.spv"}, context.temp_allocator)
 	if os.write_entire_file(prelude, PRELUDE) != nil do return nil, "cannot write a temporary file"
 
-	// The same flags as slangc_flags in the justfile.
 	command := []string {
 		"slangc",
 		path,

@@ -10,27 +10,22 @@ import "veil:draw"
 import backend "veil:graphics/backend"
 import txt "veil:text"
 
-// The wallpaper is larger than the screen and pans from one corner to
-// the other and back.
 @(private)
 ZOOM :: 1.12
 @(private)
 PAN_SECONDS :: 60
 @(private = "file")
-DIM :: draw.Color{0, 0, 0, 89} // 35%
+DIM :: draw.Color{0, 0, 0, 89}
 
-// Past this a GPU may refuse the image.
 @(private = "file")
 MAX_SIDE :: 16384
 
-// The zero value draws nothing, which leaves the background plain.
 @(private)
 Wallpaper :: struct {
 	texture: draw.Texture,
 	size:    [2]f32,
 }
 
-// Every way this fails is logged and gives the zero Wallpaper.
 @(private)
 wallpaper_load :: proc(d: ^Drawing, path: string) -> Wallpaper {
 	if path == "" {
@@ -69,7 +64,6 @@ wallpaper_load :: proc(d: ^Drawing, path: string) -> Wallpaper {
 		stbi.image_free(decoded)
 		return {}
 	}
-	// Mips, so that a wallpaper much larger than the screen doesn't shimmer as it pans.
 	level := decoded[:int(w) * int(h) * 4]
 	release := proc(data: []u8) {stbi.image_free(raw_data(data))}
 	for mip in 0 ..< mips {
@@ -84,8 +78,6 @@ wallpaper_load :: proc(d: ^Drawing, path: string) -> Wallpaper {
 	return {texture, {f32(width), f32(height)}}
 }
 
-// Puts an image with transparency over black. The renderer
-// would otherwise read straight alpha as premultiplied.
 @(private = "file")
 flatten :: proc(pixels: []u8) {
 	for i := 0; i < len(pixels); i += 4 {
@@ -96,7 +88,6 @@ flatten :: proc(pixels: []u8) {
 	}
 }
 
-// The next mip of an RGBA image: each texel is the mean of a 2x2 block.
 @(private = "file")
 halve :: proc(src: []u8, width, height: int) -> []u8 {
 	w, h := max(width / 2, 1), max(height / 2, 1)
@@ -116,8 +107,6 @@ halve :: proc(src: []u8, width, height: int) -> []u8 {
 	return out
 }
 
-// The renderer copies a limited amount each frame. Spend frames on a scrap target until the whole
-// image is there, so that the first frame anyone sees is complete.
 @(private = "file")
 upload :: proc(d: ^Drawing, texture: draw.Texture) {
 	scrap := backend.render_target_create(d.ctx, {1, 1, 1}, FORMAT, {.ColorAttachment})
@@ -130,7 +119,6 @@ upload :: proc(d: ^Drawing, texture: draw.Texture) {
 	}
 }
 
-// Where the wallpaper is at a time, on a target of this size. It always covers the target.
 @(private)
 pan_rect :: proc(size: [2]f32, seconds: f64) -> draw.Rect {
 	zoomed := size * ZOOM
@@ -139,7 +127,6 @@ pan_rect :: proc(size: [2]f32, seconds: f64) -> draw.Rect {
 	legs := max(seconds, 0) / PAN_SECONDS
 	t := f32(legs - math.floor(legs))
 	eased := 2 * t * t if t < 0.5 else 1 - 2 * (1 - t) * (1 - t)
-	// Every other leg goes back.
 	if int(legs) % 2 == 1 do eased = 1 - eased
 
 	offset := [2]f32{math.lerp(-reach.x, reach.x, eased), math.lerp(reach.y, -reach.y, eased)}
@@ -147,7 +134,6 @@ pan_rect :: proc(size: [2]f32, seconds: f64) -> draw.Rect {
 	return {at.x, at.y, zoomed.x, zoomed.y}
 }
 
-// The part of the image that fills a rect of this shape, centred: x0, y0, x1, y1 in texture space.
 @(private)
 cover_uv :: proc(image, rect: [2]f32) -> [4]f32 {
 	scale := max(rect.x / image.x, rect.y / image.y)

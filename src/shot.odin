@@ -8,7 +8,6 @@ import backend "veil:graphics/backend"
 
 import "drawing"
 
-// Draws one frame off-screen and saves it as a PNG. Needs a GPU, and no compositor.
 shot_save :: proc(config: drawing.Config, path: string, size: [2]u32, scale: f32, now: drawing.Moment) -> bool {
 	ctx: backend.Context
 	gpu_open(&ctx, {}) or_return

@@ -39,7 +39,6 @@ cover_keeps_the_shape_of_the_image :: proc(t: ^testing.T) {
 	}
 }
 
-// Draws on this computer's GPU. A validation error is logged as an error, which fails the test.
 @(test)
 frames_on_the_gpu :: proc(t: ^testing.T) {
 	context.logger.lowest_level = .Warning
@@ -54,13 +53,12 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	colors := Colors{{255, 255, 255, 255}, {200, 200, 200, 255}, {255, 128, 0, 255}}
 	wallpaper := frame(t, {wallpaper = image, colors = colors}, 0)
 	defer delete(wallpaper)
-	testing.expect_value(t, wallpaper[0], 130) // 200 under a 35% dim
+	testing.expect_value(t, wallpaper[0], 130)
 	testing.expect(t, brightest_in_middle(wallpaper) > 240, "no clock over the wallpaper")
 
-	// An image that can't be read leaves a dark background, with the clock.
 	broken, _ := filepath.join({dir, "broken.png"}, context.temp_allocator)
 	testing.expect_value(t, os.write_entire_file(broken, "not an image"), nil)
-	context.logger.lowest_level = .Error // the warning is expected
+	context.logger.lowest_level = .Error
 	plain := frame(t, {wallpaper = broken, colors = colors}, 0)
 	defer delete(plain)
 	testing.expect_value(t, plain[0], BACKGROUND.r)
@@ -71,7 +69,6 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	later := frame(t, {scene = .Shader, colors = colors}, 60)
 	defer delete(later)
 	lit, changed: int
-	// Away from the clock.
 	for i := 0; i < int(SIZE.x * SIZE.y / 4) * 4; i += 4 {
 		if early[i] > BACKGROUND.r + 10 do lit += 1
 		if abs(int(early[i]) - int(later[i])) > 10 do changed += 1
@@ -82,7 +79,6 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 
 @(private = "file")
 frame :: proc(t: ^testing.T, config: Config, seconds: f64) -> []u8 {
-	// A context each: the renderer can be made only once on one.
 	ctx: backend.Context
 	d: Drawing
 	loader, loaded := backend.vulkan_loader_linux()

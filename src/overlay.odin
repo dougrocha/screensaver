@@ -1,4 +1,3 @@
-// The screensaver on screen: an overlay over every output, until the user does something.
 package main
 
 import "core:fmt"
@@ -14,13 +13,11 @@ import "veil:platform"
 
 import "drawing"
 
-// The movement is slow enough to look the same at this rate, which costs less than the display's own.
 @(private = "file")
 FRAME_SECONDS :: 1.0 / 30
 @(private = "file")
 RETRY_SECONDS :: 0.01
 
-// One output covered.
 @(private = "file")
 Screen :: struct {
 	output:    u32,
@@ -28,8 +25,8 @@ Screen :: struct {
 	surface:   backend.Surface,
 	swapchain: backend.Swapchain,
 	pointer:   Pointer,
-	seen:      int, // how many of window.events have been looked at
-	next:      f64, // when to draw again
+	seen:      int,
+	next:      f64,
 }
 
 @(private = "file")
@@ -37,8 +34,6 @@ stopped: bool
 @(private = "file")
 system: platform.Platform
 
-// One screensaver for each Wayland display. The kernel drops the lock with the process, so a
-// leftover file means nothing.
 already_running :: proc() -> bool {
 	display := os.get_env("WAYLAND_DISPLAY", context.temp_allocator)
 	if display == "" do display = "wayland-0"
@@ -53,10 +48,7 @@ already_running :: proc() -> bool {
 	return linux.flock(fd, {.EX, .NB}) == .EAGAIN
 }
 
-// Covers every output until the user does something, or SIGINT or SIGTERM. problem says why it
-// could not run, and is empty otherwise.
 overlays_run :: proc(config: drawing.Config) -> (problem: string) {
-	// Before the slow start, so that a signal during it is a clean end too.
 	posix.signal(.SIGINT, stop)
 	posix.signal(.SIGTERM, stop)
 
@@ -97,7 +89,6 @@ overlays_run :: proc(config: drawing.Config) -> (problem: string) {
 			if !platform.window_can_draw(s.window) do continue
 			timeout = min(timeout, u32(math.ceil(max(s.next - now, 0) * 1000)))
 		}
-		// An output removed while others were being covered can shift one past its turn.
 		for o in system.outputs {
 			if !output_covered(screens[:], o.id) do timeout = min(timeout, 100)
 		}
@@ -106,8 +97,6 @@ overlays_run :: proc(config: drawing.Config) -> (problem: string) {
 	return
 }
 
-// Drops the screens whose output is gone and opens one for each output without. With no output at
-// all there is nothing to show, and the loop waits for one.
 @(private = "file")
 screens_match_outputs :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) -> (problem: string) {
 	changed := false
@@ -118,7 +107,6 @@ screens_match_outputs :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) 
 		ordered_remove(screens, i)
 		changed = true
 	}
-	// By index: opening dispatches events, which can change the outputs.
 	for i := 0; i < len(system.outputs); i += 1 {
 		id := system.outputs[i].id
 		if output_covered(screens[:], id) do continue
@@ -126,7 +114,7 @@ screens_match_outputs :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) 
 		switch err {
 		case .None:
 		case .No_Output:
-			continue // unplugged meanwhile
+			continue
 		case .No_Layer_Shell:
 			return "the compositor has no layer shell"
 		case .Failed:
@@ -174,13 +162,10 @@ output_covered :: proc(screens: []Screen, id: u32) -> bool {
 	return false
 }
 
-// Whether the user did something on this screen since the last look. The events are read as they
-// arrive, since a screen that can't draw, under a lock screen say, takes none.
 @(private = "file")
 screen_woken :: proc(s: ^Screen, now: f64) -> bool {
 	events := s.window.events[:]
 	from := s.seen
-	// A Mouse_Move overwrites one that is last in the queue, so that one is looked at again.
 	if from > 0 {
 		if _, move := events[from - 1].(input.Mouse_Move); move do from -= 1
 	}
@@ -195,10 +180,8 @@ screen_woken :: proc(s: ^Screen, now: f64) -> bool {
 screen_draw :: proc(ctx: ^backend.Context, s: ^Screen, d: ^drawing.Drawing, now: f64, at: drawing.Moment) {
 	w := s.window
 	if !platform.window_can_draw(w) || !(w.damaged || now >= s.next) do return
-	// This empties window.events, all of which have been looked at.
 	platform.window_begin_frame(w)
 	s.seen = 0
-	// The same beat on every screen, so that they wake the process together.
 	s.next = (math.floor(now / FRAME_SECONDS) + 1) * FRAME_SECONDS
 	if cmd, ok := backend.frame_begin(ctx, &s.swapchain, u32(w.client.x), u32(w.client.y)); ok {
 		drawing.render(d, cmd, backend.frame_backbuffer(&s.swapchain), w.scale, at)
@@ -207,7 +190,6 @@ screen_draw :: proc(ctx: ^backend.Context, s: ^Screen, d: ^drawing.Drawing, now:
 	s.next = now + RETRY_SECONDS
 }
 
-// The GPU must be done with it.
 @(private = "file")
 screen_close :: proc(ctx: ^backend.Context, s: ^Screen) {
 	backend.swapchain_destroy(ctx, &s.swapchain)
@@ -225,6 +207,5 @@ screens_destroy :: proc(ctx: ^backend.Context, screens: ^[dynamic]Screen) {
 @(private = "file")
 stop :: proc "c" (_: posix.Signal) {
 	stopped = true
-	// There is nothing to wake before the connection is made, or after it is closed.
 	if system.wake_fd > 0 do platform.wake(&system)
 }

@@ -8,14 +8,12 @@ import backend "veil:graphics/backend"
 @(private)
 CONTOURS_SPV :: #load("contours.spv", []u32)
 
-// A full-screen fragment shader. It returns light to add, with alpha 0.
 @(private)
 Shader_Scene :: struct {
 	shader:   backend.Shader,
 	pipeline: backend.Pipeline,
 }
 
-// The same struct as in shaders/screensaver.slang.
 @(private = "file")
 Push :: struct {
 	resolution: [2]f32,
@@ -51,7 +49,6 @@ shader_scene_destroy :: proc(ctx: ^backend.Context, s: Shader_Scene) {
 	backend.shader_destroy(ctx, s.shader)
 }
 
-// After draw.render, which clears the target: the scene can only add to what is there.
 @(private)
 shader_scene_draw :: proc(
 	s: Shader_Scene,

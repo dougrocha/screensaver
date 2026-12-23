@@ -2,7 +2,6 @@ set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
 veil_rev := "21daca9ed3d69c80de35cbd46b2d9f05d984f172"
 veil_vendored := justfile_directory() / "vendor/veil"
-# To work on both at once: `just veil=../veil build`, or set VEIL.
 veil := env("VEIL", veil_vendored)
 flags := "-collection:veil='" + veil + "/src' -collection:shared='" + veil + "/shared' -custom-attribute:shader_shared"
 slangc_flags := "-target spirv -fvk-use-entrypoint-name -entry vertex_main -stage vertex -entry fragment_main -stage fragment"
@@ -39,7 +38,6 @@ shaders-check:
     slangc shaders/contours.slang {{slangc_flags}} -o build/contours.spv
     cmp -s build/contours.spv src/drawing/contours.spv || { echo "src/drawing/contours.spv is stale: run just shaders" >&2; exit 1; }
 
-# Fetch Veil at veil_rev without its assets. A checkout passed as veil= is used as it is.
 [private]
 veil-ready:
     #!/usr/bin/env bash
