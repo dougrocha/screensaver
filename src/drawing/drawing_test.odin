@@ -34,6 +34,10 @@ cover_keeps_the_shape_of_the_image :: proc(t: ^testing.T) {
 	for image in ([][2]f32{{4000, 1000}, {1000, 4000}}) {
 		rect := [2]f32{1600, 900}
 		uv := cover_uv(image, rect)
+		E :: 0.001
+		inside := uv[0] >= -E && uv[1] >= -E && uv[2] <= 1 + E && uv[3] <= 1 + E
+		full := abs(uv[2] - uv[0] - 1) < E || abs(uv[3] - uv[1] - 1) < E
+		testing.expectf(t, inside && full, "%v doesn't cover: %v", image, uv)
 		seen := [2]f32{uv[2] - uv[0], uv[3] - uv[1]} * image
 		testing.expectf(t, abs(seen.x / seen.y - rect.x / rect.y) < 0.001, "%v is stretched: %v", image, uv)
 	}
