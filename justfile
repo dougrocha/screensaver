@@ -1,0 +1,30 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+# The Veil checkout to build against: `just veil=/path/to/veil build`, or set $VEIL.
+veil := env("VEIL", justfile_directory() / ".." / "veil")
+flags := "-collection:veil='" + veil + "/src' -collection:shared='" + veil + "/shared' -custom-attribute:shader_shared"
+
+build: veil-ready
+    mkdir -p build
+    odin build src {{flags}} -o:speed -define:VEIL_VALIDATION=false -out:build/screensaver
+
+# Everything a change has to pass. The tests draw off-screen on this computer's GPU.
+check: veil-ready
+    mkdir -p build
+    odin check src {{flags}} -vet -vet-packages:main,drawing
+    odin test src {{flags}} -out:build/test-config
+    odin test src/drawing {{flags}} -out:build/test-drawing
+
+# Build the files Veil generates. This writes to the Veil checkout, so nothing else here runs it.
+veil-prepare:
+    just --justfile '{{veil}}/justfile' vma wayland
+
+[private]
+veil-ready:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    veil='{{veil}}'
+    [ -d "$veil/src/draw" ] || { echo "no Veil checkout at $veil: pass veil=<path> or set VEIL" >&2; exit 1; }
+    for file in odin-vma/libvma_linux_x86_64.a odin-wayland/wayland.odin odin-wayland/xdg/shell.odin; do
+        [ -f "$veil/shared/$file" ] || { echo "$veil lacks shared/$file: run just veil='$veil' veil-prepare" >&2; exit 1; }
+    done
