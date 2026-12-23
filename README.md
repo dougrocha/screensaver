@@ -10,7 +10,7 @@ It shows a picture, panning slowly and dimmed, with the time and date over it. I
 screensaver                     # what the config says, a picture by default
 screensaver -image:~/Pictures/sky.png
 screensaver -scene:contours
-screensaver -scene:aurora       # aurora.slang in the config folder
+screensaver -scene:waves        # waves.slang in the config folder
 screensaver -scene:./my.slang   # any file
 ```
 
