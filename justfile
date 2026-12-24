@@ -21,11 +21,38 @@ install: build
 uninstall:
     rm -f ~/.local/bin/screensaver
 
-# Everything a change has to pass. The tests draw off-screen on this computer's GPU.
-check: veil-ready shaders-check
+# Everything a change has to pass, side by side. Each step's output is shown whole, and kept in build/STEP.log.
+check: veil-ready
+    #!/usr/bin/env bash
+    set -euo pipefail
     mkdir -p build
+    steps=(shaders-check vet test-main test-drawing)
+    pids=()
+    # With -m each step is a process group, so stopping the check also stops the compilers and tests under it.
+    set -m
+    trap 'trap "" HUP INT TERM; for pid in "${pids[@]}"; do kill -- "-$pid" 2>/dev/null || true; done; wait; exit 130' HUP INT TERM
+    for step in "${steps[@]}"; do
+        {{quote(just_executable())}} --justfile {{quote(justfile())}} --no-deps flags={{quote(flags)}} slangc_flags={{quote(slangc_flags)}} "$step" </dev/null >"build/$step.log" 2>&1 &
+        pids+=($!)
+    done
+    failed=()
+    for i in "${!steps[@]}"; do
+        wait "${pids[i]}" || failed+=("${steps[i]}")
+        echo "== ${steps[i]}"
+        cat "build/${steps[i]}.log"
+    done
+    [ ${#failed[@]} = 0 ] || { echo "failed: ${failed[*]}" >&2; exit 1; }
+
+vet: veil-ready
     odin check src {{flags}} -vet -vet-packages:main,drawing
+
+test-main: veil-ready
+    mkdir -p build
     odin test src {{flags}} -out:build/test-main
+
+# Draws off-screen on this computer's GPU.
+test-drawing: veil-ready
+    mkdir -p build
     odin test src/drawing {{flags}} -out:build/test-drawing
 
 # Bake the contours to the committed SPIR-V.
