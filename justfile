@@ -21,7 +21,6 @@ install: build
 uninstall:
     rm -f ~/.local/bin/screensaver
 
-# TODO: test on Linux with a GPU: a full run, its time against the steps run in order, and Ctrl-C partway.
 # Everything a change has to pass, side by side. Each step's output is shown whole, and kept in build/STEP.log.
 check: veil-ready
     #!/usr/bin/env bash
