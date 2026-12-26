@@ -47,8 +47,8 @@ vet: veil-ready
     odin check src {{flags}} -vet -vet-packages:main,drawing
 
 test-main: veil-ready
-    mkdir -p build
-    odin test src {{flags}} -out:build/test-main
+    mkdir -p build/pam.d
+    odin test src {{flags}} -define:PAM_TEST_FOLDER='{{justfile_directory()}}/build/pam.d' -out:build/test-main
 
 # Draws off-screen on this computer's GPU.
 test-drawing: veil-ready

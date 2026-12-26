@@ -35,7 +35,7 @@ A file called `theme` in the same folder takes the same settings and is read fir
 
 ## Build
 
-Needs Odin, just, a C++ compiler, `slangc`, a Vulkan 1.3 driver, wayland 1.23, wayland-protocols and libxkbcommon. The first build fetches [Veil](https://github.com/dougrocha/veil) into `vendor/veil`, at the commit `veil_rev` in the justfile names. Images are read by stb_image: JPEG, PNG, BMP and GIF work, WebP and AVIF don't and leave the background plain.
+Needs Odin, just, a C++ compiler, `slangc`, a Vulkan 1.3 driver, wayland 1.23, wayland-protocols, libxkbcommon and PAM. The first build fetches [Veil](https://github.com/dougrocha/veil) into `vendor/veil`, at the commit `veil_rev` in the justfile names. Images are read by stb_image: JPEG, PNG, BMP and GIF work, WebP and AVIF don't and leave the background plain.
 
 ```sh
 just build                      # makes build/screensaver
