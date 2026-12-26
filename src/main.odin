@@ -15,6 +15,7 @@ import "drawing"
 Options :: struct {
 	scene: string `usage:"image, contours, NAME for NAME.slang in the config folder, or the path of a .slang file"`,
 	image: string `usage:"the picture for the image scene"`,
+	lock:  bool `usage:"lock the session until your password is typed"`,
 	shot:  string `usage:"save one frame to this PNG instead of covering the screens"`,
 	at:    f64 `usage:"with -shot: seconds since the start"`,
 	size:  string `usage:"with -shot: WIDTHxHEIGHT in pixels, 2560x1440 by default"`,
@@ -29,7 +30,8 @@ main :: proc() {
 	}
 	flags.parse_or_exit(&options, os.args, .Odin)
 
-	if options.shot == "" do stop_on_signals()
+	if options.lock && options.shot != "" do usage_error("-lock and -shot don't go together")
+	if !options.lock && options.shot == "" do stop_on_signals()
 
 	dir := config_dir()
 	settings := settings_read(dir)
@@ -51,6 +53,10 @@ main :: proc() {
 		config.scene = code
 	}
 
+	if options.lock {
+		if problem := lock_run(config); problem != "" do fail("screensaver: %s", problem)
+		return
+	}
 	if options.shot == "" {
 		if already_running() {
 			fmt.eprintln("screensaver: already running")

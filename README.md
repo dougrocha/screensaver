@@ -12,11 +12,20 @@ screensaver -image:~/Pictures/sky.png
 screensaver -scene:contours
 screensaver -scene:waves        # waves.slang in the config folder
 screensaver -scene:./my.slang   # any file
+screensaver -lock               # locks the session behind a password
 ```
 
 It ends on a key press, a mouse button, the wheel, or the pointer moving more than 12 logical pixels, and on SIGINT or SIGTERM. All of those exit with 0. Anything else means it could not run, so a caller can fall back. A second copy exits with 0 and leaves the first one running.
 
-It needs a compositor with wlr layer shell. It knows nothing of the session lock: whatever locks the screen should also end it with SIGTERM, or it is still there after the unlock.
+It needs a compositor with wlr layer shell. Without `-lock` it knows nothing of the session lock: whatever locks the screen should also end it with SIGTERM, or it is still there after the unlock.
+
+### Lock
+
+`-lock` shows the same scene as a real session lock, with a card for the password on the monitor that has the keyboard. The card says when the password was wrong and when Caps Lock is on. PAM checks the password, with the service `login`. Escape or Ctrl+U clears the field.
+
+It exits with 0 only after the right password. A picture, settings file or font that can't be loaded only prints a warning: the background stays plain, the defaults apply, or there is no text. Anything else that fails before the lock, such as a shader that doesn't compile, exits with another code and leaves the session unlocked, so a caller must handle that. Once locked, it ignores the signals that ask a program to stop, such as SIGTERM and SIGINT. If the program is killed, the session stays locked, and the compositor decides whether another locker may take over: in Hyprland that is `misc.allow_session_lock_restore`.
+
+It needs `ext-session-lock-v1`.
 
 ## Config
 
@@ -27,8 +36,11 @@ It needs a compositor with wlr layer shell. It knows nothing of the session lock
 scene = image
 image = ~/Pictures/sky.png
 text = #edeae9
-subtext = #bab0ab
 accent = #ffb58f
+# with -lock: the card with the password field, and a wrong password
+surface = #251e1b
+subtext = #bab0ab
+danger = #ff5f57
 ```
 
 A file called `theme` in the same folder takes the same settings and is read first. It is for a theme generator to write, so that `config` stays yours.
