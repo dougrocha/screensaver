@@ -18,7 +18,13 @@ Settings :: struct {
 
 DEFAULT_SETTINGS :: Settings {
 	scene = "image",
-	colors = {text = {0xE9, 0xED, 0xE9, 0xFF}, subtext = {0xAB, 0xBB, 0xAD, 0xFF}, accent = {0x9B, 0xD4, 0xA2, 0xFF}},
+	colors = {
+		text = {0xE9, 0xED, 0xE9, 0xFF},
+		subtext = {0xAB, 0xBB, 0xAD, 0xFF},
+		accent = {0x9B, 0xD4, 0xA2, 0xFF},
+		surface = {0x1B, 0x25, 0x1C, 0xFF},
+		danger = {0xFF, 0x5F, 0x57, 0xFF},
+	},
 }
 
 config_dir :: proc() -> string {
@@ -65,6 +71,10 @@ settings_apply :: proc(settings: ^Settings, text, name: string) {
 			ok = color_from_hex(value, &settings.colors.subtext)
 		case "accent":
 			ok = color_from_hex(value, &settings.colors.accent)
+		case "surface":
+			ok = color_from_hex(value, &settings.colors.surface)
+		case "danger":
+			ok = color_from_hex(value, &settings.colors.danger)
 		case:
 			log.warnf("%s: unknown setting %q", name, key)
 		}

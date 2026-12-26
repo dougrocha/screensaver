@@ -1,6 +1,7 @@
 package drawing
 
 import "core:c/libc"
+import "core:log"
 import "core:math"
 
 import "veil:draw"
@@ -13,7 +14,7 @@ FORMAT :: backend.Format.Bgra8_Unorm
 BACKGROUND :: draw.Color{0x0A, 0x0A, 0x0A, 0xFF}
 
 Colors :: struct {
-	text, subtext, accent: draw.Color,
+	text, subtext, accent, surface, danger: draw.Color,
 }
 
 Wallpaper_Path :: distinct string
@@ -53,6 +54,7 @@ init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 	d.ctx = ctx
 	d.colors = config.colors
 	txt.linux_system_init(&d.text, .Grayscale, ui_font = FONT) or_return
+	fonts_open(d)
 	draw.renderer_init(&d.renderer, {ctx = ctx, text = &d.text, target_format = FORMAT}) or_return
 	switch source in config.scene {
 	case Wallpaper_Path:
@@ -61,6 +63,16 @@ init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 		d.scene = shader_scene_create(ctx, source)
 	}
 	return true
+}
+
+// Veil opens a font when it is first used. A slow or missing one must show before the session is locked.
+@(private = "file")
+fonts_open :: proc(d: ^Drawing) {
+	for style in ([]txt.Style{TIME_STYLE, DATE_STYLE, FIELD_STYLE, MESSAGE_STYLE}) {
+		if txt.layout(&d.text, "Password " + DOT, {style = style, scale = 1}).size.x > 0 do continue
+		log.warn("no font works, so there is no text")
+		return
+	}
 }
 
 destroy :: proc(d: ^Drawing) {
@@ -76,7 +88,14 @@ destroy :: proc(d: ^Drawing) {
 	txt.system_destroy(&d.text)
 }
 
-render :: proc(d: ^Drawing, cmd: backend.CommandBuffer, target: backend.Image, scale: f32, now: Moment) {
+render :: proc(
+	d: ^Drawing,
+	cmd: backend.CommandBuffer,
+	target: backend.Image,
+	scale: f32,
+	now: Moment,
+	card: Maybe(Password_Card) = nil,
+) {
 	extent := backend.image_desc(d.ctx, target).extent
 	size := [2]f32{f32(extent.width), f32(extent.height)}
 	center := size / 2 - {0, CLOCK_ABOVE_CENTER * scale}
@@ -88,11 +107,14 @@ render :: proc(d: ^Drawing, cmd: backend.CommandBuffer, target: backend.Image, s
 	case Shader_Scene:
 		center += burn_in_drift(now.seconds) * scale
 	}
-	clock := clock_draw(d, center, scale, now.local)
+	keep_dark := clock_draw(d, center, scale, now.local)
+	if c, shown := card.?; shown {
+		keep_dark.h = card_draw(d, c, keep_dark, scale, now.seconds) - keep_dark.y
+	}
 
 	draw.render(&d.renderer, cmd, target, &d.list, BACKGROUND, txt.FREETYPE_GAMMA)
 	if s, ok := d.scene.(Shader_Scene); ok {
-		shader_scene_add_light(s, cmd, target, size, clock, scale, now.seconds, d.colors.accent)
+		shader_scene_add_light(s, cmd, target, size, keep_dark, scale, now.seconds, d.colors.accent)
 	}
 }
 
