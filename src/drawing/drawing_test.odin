@@ -11,7 +11,7 @@ import stbi "vendor:stb/image"
 import backend "veil:graphics/backend"
 
 @(private = "file")
-SIZE :: [2]u32{640, 360}
+SIZE :: [2]u32{640, 720}
 
 @(test)
 pan_never_shows_an_edge :: proc(t: ^testing.T) {
@@ -55,11 +55,15 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	name := strings.clone_to_cstring(image, context.temp_allocator)
 	if !testing.expect(t, stbi.write_png(name, 4, 4, 3, raw_data(grey[:]), 12) != 0) do return
 
-	colors := Colors{{255, 255, 255, 255}, {200, 200, 200, 255}, {255, 128, 0, 255}}
+	colors := Colors {
+		text    = {255, 255, 255, 255},
+		subtext = {200, 200, 200, 255},
+		accent  = {255, 128, 0, 255},
+	}
 	wallpaper := frame(t, {scene = Wallpaper_Path(image), colors = colors}, 0)
 	defer delete(wallpaper)
 	testing.expect_value(t, wallpaper[0], GREY * (100 - DIM_PERCENT) / 100)
-	testing.expect(t, brightest_in_middle(wallpaper) > 240, "no clock over the wallpaper")
+	testing.expect(t, brightest_at_clock(wallpaper) > 240, "no clock over the wallpaper")
 
 	broken, _ := filepath.join({dir, "broken.png"}, context.temp_allocator)
 	testing.expect_value(t, os.write_entire_file(broken, "not an image"), nil)
@@ -67,7 +71,7 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	plain := frame(t, {scene = Wallpaper_Path(broken), colors = colors}, 0)
 	defer delete(plain)
 	testing.expect_value(t, plain[0], BACKGROUND.r)
-	testing.expect(t, brightest_in_middle(plain) > 240, "no clock over the plain background")
+	testing.expect(t, brightest_at_clock(plain) > 240, "no clock over the plain background")
 
 	early := frame(t, {scene = contours(), colors = colors}, 0)
 	defer delete(early)
@@ -80,6 +84,24 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 	}
 	testing.expectf(t, lit > 100, "the scene lit %d pixels", lit)
 	testing.expectf(t, changed > 100, "the scene changed %d pixels in a minute", changed)
+}
+
+@(test)
+the_clock_stays_on_a_low_screen :: proc(t: ^testing.T) {
+	HEIGHT :: 154
+	testing.expect_value(t, clock_top(720 - CLOCK_ABOVE_CENTER, HEIGHT), 443)
+	testing.expect_value(t, clock_top(277 - CLOCK_ABOVE_CENTER, HEIGHT), 0)
+	testing.expect_value(t, clock_top(240 - CLOCK_ABOVE_CENTER, HEIGHT), 0)
+}
+
+@(test)
+the_time_has_12_hours :: proc(t: ^testing.T) {
+	Case :: struct {
+		hour, minute: i32,
+		text:         string,
+	}
+	cases := []Case{{0, 0, "12:00 AM"}, {1, 5, "1:05 AM"}, {12, 0, "12:00 PM"}, {13, 5, "1:05 PM"}, {23, 59, "11:59 PM"}}
+	for c in cases do testing.expect_value(t, time_text({tm_hour = c.hour, tm_min = c.minute}), c.text)
 }
 
 @(private = "file")
@@ -104,8 +126,9 @@ frame :: proc(t: ^testing.T, config: Config, seconds: f64) -> []u8 {
 }
 
 @(private = "file")
-brightest_in_middle :: proc(pixels: []u8) -> (brightest: u8) {
-	for y in SIZE.y / 3 ..< 2 * SIZE.y / 3 {
+brightest_at_clock :: proc(pixels: []u8) -> (brightest: u8) {
+	middle := SIZE.y / 2 - CLOCK_ABOVE_CENTER
+	for y in middle - 60 ..< middle + 60 {
 		for x in SIZE.x / 3 ..< 2 * SIZE.x / 3 {
 			brightest = max(brightest, pixels[(y * SIZE.x + x) * 4])
 		}

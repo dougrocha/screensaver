@@ -52,7 +52,7 @@ Drawing :: struct {
 init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 	d.ctx = ctx
 	d.colors = config.colors
-	txt.linux_system_init(&d.text, .Grayscale) or_return
+	txt.linux_system_init(&d.text, .Grayscale, ui_font = FONT) or_return
 	draw.renderer_init(&d.renderer, {ctx = ctx, text = &d.text, target_format = FORMAT}) or_return
 	switch source in config.scene {
 	case Wallpaper_Path:
@@ -79,7 +79,7 @@ destroy :: proc(d: ^Drawing) {
 render :: proc(d: ^Drawing, cmd: backend.CommandBuffer, target: backend.Image, scale: f32, now: Moment) {
 	extent := backend.image_desc(d.ctx, target).extent
 	size := [2]f32{f32(extent.width), f32(extent.height)}
-	center := size / 2
+	center := size / 2 - {0, CLOCK_ABOVE_CENTER * scale}
 	draw.list_reset(&d.list, {0, 0, size.x, size.y})
 
 	switch s in d.scene {
