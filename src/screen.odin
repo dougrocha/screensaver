@@ -93,6 +93,7 @@ screen_draw :: proc(
 	d: ^drawing.Drawing,
 	now: f64,
 	at: drawing.Moment,
+	card: Maybe(drawing.Password_Card) = nil,
 ) -> (
 	drawn: bool,
 ) {
@@ -101,7 +102,7 @@ screen_draw :: proc(
 	s.events_seen = 0
 	s.next_draw_at = next_shared_beat(now)
 	cmd := backend.frame_begin(ctx, &s.swapchain, u32(w.client.x), u32(w.client.y)) or_return
-	drawing.render(d, cmd, backend.frame_backbuffer(&s.swapchain), w.scale, at)
+	drawing.render(d, cmd, backend.frame_backbuffer(&s.swapchain), w.scale, at, card)
 	return platform.window_present(w, backend.frame_end_direct, ctx, &s.swapchain, cmd)
 }
 
