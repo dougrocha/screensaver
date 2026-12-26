@@ -32,6 +32,10 @@ wallpaper_load :: proc(d: ^Drawing, path: string) -> Wallpaper {
 		log.warn("no wallpaper is set")
 		return {}
 	}
+	if file_irregular(path) {
+		log.warnf("the wallpaper %s is not a regular file", path)
+		return {}
+	}
 	file, err := os.read_entire_file(path, context.allocator)
 	if err != nil {
 		log.warnf("cannot read the wallpaper %s: %v", path, err)

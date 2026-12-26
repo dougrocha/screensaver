@@ -14,6 +14,7 @@ SLANGC_FLAGS :: #load("../shaders/slangc_flags", string)
 
 shader_compile :: proc(path: string) -> (code: drawing.Shader_Code, problem: string) {
 	if !os.exists(path) do return nil, "no such file"
+	if drawing.file_irregular(path) do return nil, "not a regular file"
 	dir, dir_err := os.make_directory_temp("", "screensaver-*", context.temp_allocator)
 	if dir_err != nil do return nil, "cannot make a temporary folder"
 	defer os.remove_all(dir)
