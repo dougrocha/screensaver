@@ -32,6 +32,10 @@ settings_read :: proc(dir: string) -> Settings {
 	settings := DEFAULT_SETTINGS
 	for name in ([]string{"theme", "config"}) {
 		path, _ := filepath.join({dir, name}, context.temp_allocator)
+		if drawing.file_irregular(path) {
+			log.warnf("%s is not a regular file", path)
+			continue
+		}
 		data, err := os.read_entire_file(path, context.allocator)
 		if err == nil do settings_apply(&settings, string(data), name)
 	}
