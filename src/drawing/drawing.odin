@@ -7,6 +7,7 @@ import "core:math"
 import "veil:draw"
 import backend "veil:graphics/backend"
 import txt "veil:text"
+import "veil:ui"
 
 FORMAT :: backend.Format.Bgra8_Unorm
 
@@ -46,6 +47,8 @@ Drawing :: struct {
 	renderer: draw.Renderer,
 	text:     txt.System,
 	list:     draw.List,
+	layout:   ui.Context,
+	theme:    ui.Theme,
 	colors:   Colors,
 	scene:    Scene,
 }
@@ -54,6 +57,7 @@ init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 	d.ctx = ctx
 	d.colors = config.colors
 	txt.linux_system_init(&d.text, .Grayscale, ui_font = FONT) or_return
+	ui.init(&d.layout, &d.text)
 	fonts_open(d)
 	draw.renderer_init(&d.renderer, {ctx = ctx, text = &d.text, target_format = FORMAT}) or_return
 	switch source in config.scene {
@@ -68,8 +72,9 @@ init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 // Veil opens a font when it is first used. A slow or missing one must show before the session is locked.
 @(private = "file")
 fonts_open :: proc(d: ^Drawing) {
-	for style in ([]txt.Style{TIME_STYLE, DATE_STYLE, FIELD_STYLE, MESSAGE_STYLE}) {
-		if txt.layout(&d.text, "Password", {style = style, scale = 1}).size.x > 0 do continue
+	for style in ([]ui.Text_Style{TIME_STYLE, DATE_STYLE, FIELD_STYLE}) {
+		font := txt.Style{family = style.family, weight = style.weight, size_dip = style.size, tabular = style.tabular}
+		if txt.layout(&d.text, "Password", {style = font, scale = 1}).size.x > 0 do continue
 		log.warn("no font works, so there is no text")
 		return
 	}
@@ -83,6 +88,7 @@ destroy :: proc(d: ^Drawing) {
 	case Shader_Scene:
 		shader_scene_destroy(d.ctx, s)
 	}
+	ui.destroy(&d.layout)
 	draw.list_destroy(&d.list)
 	draw.renderer_destroy(&d.renderer)
 	txt.system_destroy(&d.text)
@@ -98,19 +104,19 @@ render :: proc(
 ) {
 	extent := backend.image_desc(d.ctx, target).extent
 	size := [2]f32{f32(extent.width), f32(extent.height)}
-	center := size / 2 - {0, CLOCK_ABOVE_CENTER * scale}
-	draw.list_reset(&d.list, {0, 0, size.x, size.y})
+	ui.begin(&d.layout, {size = size, scale = scale, now = now.seconds, theme = &d.theme}, &d.list)
 
+	drift: [2]f32
 	switch s in d.scene {
 	case Wallpaper:
 		wallpaper_draw(&d.list, s, size, now.seconds)
 	case Shader_Scene:
-		center += burn_in_drift(now.seconds) * scale
+		drift = burn_in_drift(now.seconds)
 	}
-	keep_dark := clock_draw(d, center, scale, now.local)
-	if c, shown := card.?; shown {
-		keep_dark.h = card_draw(d, c, keep_dark, scale, now.seconds) - keep_dark.y
-	}
+	clock, field := view(&d.layout, d.colors, now, drift, card)
+	ui.end(&d.layout)
+	keep_dark := clock.rect
+	if field != nil do keep_dark.h = field.rect.y + field.rect.h - clock.rect.y
 
 	clear: Maybe(draw.Color) = BACKGROUND
 	if s, ok := d.scene.(Shader_Scene); ok {

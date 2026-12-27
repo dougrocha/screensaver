@@ -1,6 +1,6 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
-veil_rev := "1821375d4ff057f6b7c5313f0c862cc9674aec0c"
+veil_rev := "699efef6317e0dced133f36170f699e4f4374c34"
 veil_vendored := justfile_directory() / "vendor/veil"
 veil := env("VEIL", veil_vendored)
 flags := "-collection:veil='" + veil + "/src' -collection:shared='" + veil + "/shared' -custom-attribute:shader_shared"

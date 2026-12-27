@@ -9,7 +9,10 @@ import "core:testing"
 
 import stbi "vendor:stb/image"
 
+import "veil:draw"
 import backend "veil:graphics/backend"
+import txt "veil:text"
+import "veil:ui"
 
 @(private = "file")
 SIZE :: [2]u32{640, 720}
@@ -128,10 +131,22 @@ the_card_covers_the_light :: proc(t: ^testing.T) {
 
 @(test)
 the_clock_stays_on_a_low_screen :: proc(t: ^testing.T) {
-	HEIGHT :: 154
-	testing.expect_value(t, clock_top(720 - CLOCK_ABOVE_CENTER, HEIGHT), 443)
-	testing.expect_value(t, clock_top(277 - CLOCK_ABOVE_CENTER, HEIGHT), 0)
-	testing.expect_value(t, clock_top(240 - CLOCK_ABOVE_CENTER, HEIGHT), 0)
+	TIME_HEIGHT, DATE_HEIGHT :: 127, 23
+	c: ui.Context
+	ui.init(&c, nil)
+	defer ui.destroy(&c)
+	c.measure.measure = proc(_: rawptr, _: string, p: txt.Params, _: []txt.Span) -> ui.Vec2 {
+		return {400, TIME_HEIGHT if p.style.size_dip == TIME_STYLE.size else DATE_HEIGHT}
+	}
+	list: draw.List
+	defer draw.list_destroy(&list)
+	theme: ui.Theme
+	for screen in ([][2]f32{{1440, 443}, {554, 0}, {480, 0}}) {
+		ui.begin(&c, {size = {2560, screen[0]}, scale = 1, theme = &theme}, &list)
+		clock, _ := view(&c, {}, {local = {tm_mday = 1}}, {}, nil)
+		ui.end(&c)
+		testing.expect_value(t, clock.rect, draw.Rect{1080, screen[1], 400, TIME_HEIGHT + TIME_TO_DATE + DATE_HEIGHT})
+	}
 }
 
 @(test)

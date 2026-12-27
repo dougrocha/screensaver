@@ -1,33 +1,27 @@
 package drawing
 
-import txt "veil:text"
+import "veil:ui"
 
 @(private)
 FONT :: "JetBrainsMono Nerd Font Propo"
 @(private)
-TIME_STYLE :: txt.Style {
-	family   = .UI,
-	weight   = 300,
-	size_dip = 96,
-	tabular  = true,
+TIME_STYLE :: ui.Text_Style {
+	family  = .UI,
+	weight  = 300,
+	size    = 96,
+	tabular = true,
 }
 @(private)
-DATE_STYLE :: txt.Style {
-	family   = .UI,
-	weight   = 500,
-	size_dip = 17,
+DATE_STYLE :: ui.Text_Style {
+	family  = .UI,
+	weight  = 500,
+	size    = 17,
 }
 @(private)
-FIELD_STYLE :: txt.Style {
-	family   = .UI,
-	weight   = 400,
-	size_dip = 15,
-}
-@(private)
-MESSAGE_STYLE :: txt.Style {
-	family   = .UI,
-	weight   = 400,
-	size_dip = 15,
+FIELD_STYLE :: ui.Text_Style {
+	family  = .UI,
+	weight  = 400,
+	size    = 15,
 }
 
 @(private)
@@ -48,7 +42,7 @@ FIELD_OPACITY :: 0.6
 @(private)
 DOT_SIZE :: 8
 @(private)
-DOT_STEP :: 14
+DOT_GAP :: 6
 @(private)
 MOST_DOTS :: 14
 

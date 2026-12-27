@@ -4,7 +4,6 @@ import "core:math"
 import "core:math/linalg"
 
 import "veil:draw"
-import txt "veil:text"
 
 Fade :: struct {
 	from, to: draw.Color,
@@ -36,39 +35,6 @@ card_update :: proc(c: ^Password_Card, colors: Colors, typed: int, checking: boo
 
 card_moving :: proc(c: Password_Card, now: f64) -> bool {
 	return now < max(c.field.start + FADE_SECONDS, c.dots.start + FADE_SECONDS, c.shake_start + SHAKE_SECONDS)
-}
-
-@(private)
-card_draw :: proc(d: ^Drawing, c: Password_Card, clock: draw.Rect, scale: f32, now: f64) -> (bottom: f32) {
-	center := clock.x + clock.w / 2 + shake_offset(c, now) * scale
-	width := FIELD_WIDTH * scale
-	field := draw.rect_snap({center - width / 2, clock.y + clock.h + DATE_TO_FIELD * scale, width, FIELD_HEIGHT * scale})
-	draw.rect(&d.list, field, fade_at(c.field, now), FIELD_RADIUS * scale)
-
-	if c.characters > 0 do dots_draw(d, min(c.characters, MOST_DOTS), fade_at(c.dots, now), field, scale)
-	else if c.wrong do line_draw(d, "Wrong password", FIELD_STYLE, over(d.colors.danger, d.colors.text, 25), field, scale)
-	else do line_draw(d, "Password", FIELD_STYLE, d.colors.subtext, field, scale)
-
-	if !c.caps_lock do return field.y + field.h
-	below := field
-	below.y += field.h
-	line_draw(d, "Caps Lock is on", MESSAGE_STYLE, d.colors.text, below, scale)
-	return below.y + below.h
-}
-
-@(private = "file")
-dots_draw :: proc(d: ^Drawing, count: int, color: draw.Color, field: draw.Rect, scale: f32) {
-	size, step := math.round(DOT_SIZE * scale), math.round(DOT_STEP * scale)
-	left := math.round(field.x + (field.w - f32(count - 1) * step - size) / 2)
-	top := math.round(field.y + (field.h - size) / 2)
-	for i in 0 ..< count do draw.rect(&d.list, {left + f32(i) * step, top, size, size}, color, size / 2)
-}
-
-@(private = "file")
-line_draw :: proc(d: ^Drawing, text: string, style: txt.Style, color: draw.Color, inside: draw.Rect, scale: f32) {
-	line := txt.layout(&d.text, text, {style = style, scale = scale})
-	at := [2]f32{inside.x, inside.y} + ([2]f32{inside.w, inside.h} - line.size) / 2
-	draw.text(&d.list, &d.text, line, linalg.round(at), {color})
 }
 
 @(private)
