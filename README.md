@@ -21,7 +21,7 @@ It needs a compositor with wlr layer shell. Without `-lock` it knows nothing of 
 
 ### Lock
 
-`-lock` shows the same scene as a real session lock, with a card for the password on the monitor that has the keyboard. The card says when the password was wrong and when Caps Lock is on. PAM checks the password, with the service `login`. Escape or Ctrl+U clears the field.
+`-lock` shows the same scene as a real session lock, with a password field on the monitor that has the keyboard. It says when the password was wrong and when Caps Lock is on. PAM checks the password, with the service `login`. Escape or Ctrl+U clears the field.
 
 It exits with 0 only after the right password. A picture or font that can't be loaded only prints a warning: the background stays plain, or there is no text. A settings file that can't be read is skipped. Anything else that fails before the lock, such as a shader that doesn't compile, exits with another code and leaves the session unlocked, so a caller must handle that. Once locked, it ignores the signals that ask a program to stop, such as SIGTERM and SIGINT. If the program is killed, the session stays locked, and the compositor decides whether another locker may take over: in Hyprland that is `misc.allow_session_lock_restore`.
 
@@ -37,7 +37,7 @@ scene = image
 image = ~/Pictures/sky.png
 text = #edeae9
 accent = #ffb58f
-# with -lock: the card with the password field, and a wrong password
+# with -lock: the password field, its hint, and a wrong password
 surface = #251e1b
 subtext = #bab0ab
 danger = #ff5f57
