@@ -17,7 +17,7 @@ float4 vertex_main(uint vertex_index : SV_VertexID) : SV_Position {
     return float4(corner * 2.0 - 1.0, 0.0, 1.0);
 }
 
-// What fragment_main returns: light added to the screen, over the clock too.
+// What fragment_main returns: light added to the background, under the clock.
 float4 added_light(float3 light) {
     return float4(light, 0.0);
 }

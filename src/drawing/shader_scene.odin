@@ -1,5 +1,6 @@
 package drawing
 
+import "core:math/linalg"
 import "core:slice"
 
 import "veil:draw"
@@ -57,7 +58,7 @@ shader_scene_destroy :: proc(ctx: ^backend.Context, s: Shader_Scene) {
 }
 
 @(private)
-shader_scene_add_light :: proc(
+shader_scene_draw :: proc(
 	s: Shader_Scene,
 	cmd: backend.CommandBuffer,
 	target: backend.Image,
@@ -76,7 +77,10 @@ shader_scene_add_light :: proc(
 		color       = {f32(color.r), f32(color.g), f32(color.b), f32(color.a)} / 255,
 	}
 	backend.image_barrier(cmd, target, .Color_Write, backend.ImageAspectFlags{.Color})
-	pass := backend.begin_render_pass(cmd, {color = {image = target}, load_op = .Load})
+	pass := backend.begin_render_pass(
+		cmd,
+		{color = {image = target}, clear_color = linalg.to_f32(BACKGROUND) / 255, load_op = .Clear},
+	)
 	backend.pipeline_bind(pass, s.pipeline)
 	backend.pipeline_push(pass, &push)
 	backend.cmd_draw(pass)
