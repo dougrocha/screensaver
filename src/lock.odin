@@ -1,8 +1,5 @@
 package main
 
-import "core:fmt"
-import "core:os"
-import "core:strings"
 import "core:sync"
 import "core:sys/linux"
 import "core:sys/posix"
@@ -26,7 +23,6 @@ login: Login
 
 // An empty problem means that the right password unlocked the session.
 lock_run :: proc(config: drawing.Config) -> (problem: string) {
-	if !display_is_nested() do return "did not lock: WAYLAND_DISPLAY is not a nested compositor"
 	// With it libwayland prints every key of the password to stderr.
 	posix.unsetenv("WAYLAND_DEBUG")
 	ctx: backend.Context
@@ -99,18 +95,6 @@ lock_run :: proc(config: drawing.Config) -> (problem: string) {
 		free_all(context.temp_allocator)
 		screens_wait(screens[:], wait_ms)
 	}
-}
-
-// Must hold before anything connects: the real session's socket is under /run/user.
-@(private = "file")
-display_is_nested :: proc() -> bool {
-	// libwayland prefers this connection, which was opened already, and it could be to anything.
-	if posix.getenv("WAYLAND_SOCKET") != nil do return false
-	path := os.get_env("WAYLAND_DISPLAY", context.temp_allocator)
-	if path == "" do return false
-	if path[0] != '/' do path = fmt.tprintf("%s/%s", os.get_env("XDG_RUNTIME_DIR", context.temp_allocator), path)
-	resolved := posix.realpath(strings.clone_to_cstring(path, context.temp_allocator))
-	return resolved != nil && !strings.has_prefix(string(resolved), "/run/user/")
 }
 
 password_edit :: proc(card: ^drawing.Password_Card, login: ^Login, event: input.Event) {
