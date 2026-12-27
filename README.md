@@ -25,7 +25,7 @@ It needs a compositor with wlr layer shell. Without `-lock` it knows nothing of 
 
 It exits with 0 only after the right password. A picture or font that can't be loaded only prints a warning: the background stays plain, or there is no text. A settings file that can't be read is skipped. Anything else that fails before the lock, such as a shader that doesn't compile, exits with another code and leaves the session unlocked, so a caller must handle that. Once locked, it ignores the signals that ask a program to stop, such as SIGTERM and SIGINT. If the program is killed, the session stays locked, and the compositor decides whether another locker may take over: in Hyprland that is `misc.allow_session_lock_restore`.
 
-For now it only runs in a nested compositor, and it needs `ext-session-lock-v1`.
+It needs `ext-session-lock-v1`.
 
 ## Config
 
