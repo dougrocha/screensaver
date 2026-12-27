@@ -69,7 +69,7 @@ init :: proc(d: ^Drawing, ctx: ^backend.Context, config: Config) -> bool {
 @(private = "file")
 fonts_open :: proc(d: ^Drawing) {
 	for style in ([]txt.Style{TIME_STYLE, DATE_STYLE, FIELD_STYLE, MESSAGE_STYLE}) {
-		if txt.layout(&d.text, "Password " + DOT, {style = style, scale = 1}).size.x > 0 do continue
+		if txt.layout(&d.text, "Password", {style = style, scale = 1}).size.x > 0 do continue
 		log.warn("no font works, so there is no text")
 		return
 	}

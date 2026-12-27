@@ -119,11 +119,11 @@ the_card_covers_the_light :: proc(t: ^testing.T) {
 	pixels := frame(t, config, 0, card_create(colors))
 	defer delete(pixels)
 	testing.expect_value(t, pixels[0], 255)
-	surface: int
+	covered: int
 	for i := 0; i < len(pixels); i += 4 {
-		if pixels[i] == 40 && pixels[i + 1] == 30 && pixels[i + 2] == 20 do surface += 1
+		if abs(int(pixels[i]) - 126) <= 1 && abs(int(pixels[i + 1]) - 120) <= 1 && abs(int(pixels[i + 2]) - 114) <= 1 do covered += 1
 	}
-	testing.expectf(t, surface > CARD_WIDTH * CARD_PADDING, "%d pixels have the card's colour", surface)
+	testing.expectf(t, covered > FIELD_WIDTH * FIELD_HEIGHT / 2, "%d pixels show the light through the field", covered)
 }
 
 @(test)
