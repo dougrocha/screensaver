@@ -70,7 +70,7 @@ just run -shot:frame.png -scene:contours -at:200 -size:2560x1440
 
 ## Shaders
 
-For a scene of your own, copy `shaders/example.slang`. A scene defines `fragment_main`, and `#include "screensaver.slang"` gives it `pc`: the resolution, the time, the clock's place and the accent colour. The program has that file built in. Its light is added to a dark screen that already has the clock. There are no textures. Save it as `NAME.slang` in the config folder to pick it by name. It is compiled at each start, which needs `slangc` on `PATH`; an error is printed and nothing covers the screen.
+For a scene of your own, copy `shaders/example.slang`. A scene defines `fragment_main`, and `#include "screensaver.slang"` gives it `pc`: the resolution, the time, the clock's place and the accent colour. The program has that file built in. Its light is added to a dark background, under the clock. There are no textures. Save it as `NAME.slang` in the config folder to pick it by name. It is compiled at each start, which needs `slangc` on `PATH`; an error is printed and nothing covers the screen.
 
 `shaders/contours.slang` is baked to `src/drawing/contours.spv`, which is committed. After an edit, run `just shaders`.
 

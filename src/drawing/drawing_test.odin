@@ -1,6 +1,7 @@
 package drawing
 
 import "core:c/libc"
+import "core:mem"
 import "core:os"
 import "core:path/filepath"
 import "core:strings"
@@ -87,6 +88,45 @@ frames_on_the_gpu :: proc(t: ^testing.T) {
 }
 
 @(test)
+the_card_covers_the_light :: proc(t: ^testing.T) {
+	context.logger.lowest_level = .Warning
+	dir, err := os.make_directory_temp("", "screensaver-test-*", context.temp_allocator)
+	if !testing.expect_value(t, err, nil) do return
+	defer os.remove_all(dir)
+	source, _ := filepath.join({dir, "bright.slang"}, context.temp_allocator)
+	compiled, _ := filepath.join({dir, "bright.spv"}, context.temp_allocator)
+	BRIGHT :: `#include "screensaver.slang"
+[shader("fragment")] float4 fragment_main() : SV_Target { return added_light(1.0); }`
+	testing.expect_value(t, os.write_entire_file(source, BRIGHT), nil)
+	command := make([dynamic]string, context.temp_allocator)
+	append(&command, "slangc", source, "-I", #directory + "../../shaders", "-o", compiled)
+	append(&command, ..strings.fields(#load("../../shaders/slangc_flags", string), context.temp_allocator))
+	state, _, stderr, run_err := os.process_exec({command = command[:]}, context.temp_allocator)
+	if !testing.expectf(t, run_err == nil && state.exit_code == 0, "slangc: %v %s", run_err, stderr) do return
+	bytes, read_err := os.read_entire_file(compiled, context.temp_allocator)
+	if !testing.expect_value(t, read_err, nil) do return
+	code := make(Shader_Code, len(bytes) / size_of(u32), context.temp_allocator)
+	mem.copy(raw_data(code), raw_data(bytes), len(bytes))
+
+	colors := Colors {
+		text    = {255, 255, 255, 255},
+		surface = {40, 30, 20, 255},
+	}
+	config := Config {
+		scene  = code,
+		colors = colors,
+	}
+	pixels := frame(t, config, 0, card_create(colors))
+	defer delete(pixels)
+	testing.expect_value(t, pixels[0], 255)
+	surface: int
+	for i := 0; i < len(pixels); i += 4 {
+		if pixels[i] == 40 && pixels[i + 1] == 30 && pixels[i + 2] == 20 do surface += 1
+	}
+	testing.expectf(t, surface > CARD_WIDTH * CARD_PADDING, "%d pixels have the card's colour", surface)
+}
+
+@(test)
 the_clock_stays_on_a_low_screen :: proc(t: ^testing.T) {
 	HEIGHT :: 154
 	testing.expect_value(t, clock_top(720 - CLOCK_ABOVE_CENTER, HEIGHT), 443)
@@ -105,7 +145,7 @@ the_time_has_12_hours :: proc(t: ^testing.T) {
 }
 
 @(private = "file")
-frame :: proc(t: ^testing.T, config: Config, seconds: f64) -> []u8 {
+frame :: proc(t: ^testing.T, config: Config, seconds: f64, card: Maybe(Password_Card) = nil) -> []u8 {
 	ctx: backend.Context
 	d: Drawing
 	loader, loaded := backend.vulkan_loader_linux()
@@ -120,7 +160,7 @@ frame :: proc(t: ^testing.T, config: Config, seconds: f64) -> []u8 {
 	target := backend.render_target_create(&ctx, {SIZE.x, SIZE.y, 1}, FORMAT, {.ColorAttachment, .TransferSrc})
 	defer backend.image_destroy(&ctx, target)
 	cmd := backend.frame_begin_offscreen(&ctx)
-	render(&d, cmd, target, 1, {seconds = seconds, local = libc.tm{tm_hour = 12, tm_mday = 1}})
+	render(&d, cmd, target, 1, {seconds = seconds, local = libc.tm{tm_hour = 12, tm_mday = 1}}, card)
 	backend.frame_end_offscreen(&ctx, cmd)
 	return backend.image_read_rgba8(&ctx, target)
 }

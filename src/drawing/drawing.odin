@@ -112,10 +112,12 @@ render :: proc(
 		keep_dark.h = card_draw(d, c, keep_dark, scale, now.seconds) - keep_dark.y
 	}
 
-	draw.render(&d.renderer, cmd, target, &d.list, BACKGROUND, txt.FREETYPE_GAMMA)
+	clear: Maybe(draw.Color) = BACKGROUND
 	if s, ok := d.scene.(Shader_Scene); ok {
-		shader_scene_add_light(s, cmd, target, size, keep_dark, scale, now.seconds, d.colors.accent)
+		shader_scene_draw(s, cmd, target, size, keep_dark, scale, now.seconds, d.colors.accent)
+		clear = nil
 	}
+	draw.render(&d.renderer, cmd, target, &d.list, clear, txt.FREETYPE_GAMMA)
 }
 
 @(private = "file")
