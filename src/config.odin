@@ -98,7 +98,8 @@ expand_home :: proc(path: string) -> string {
 @(private = "file")
 color_from_hex :: proc(str: string, out: ^draw.Color) -> bool {
 	if len(str) != 7 || str[0] != '#' do return false
-	bytes := hex.decode(transmute([]u8)str[1:], context.temp_allocator) or_return
+	bytes, err := hex.decode(transmute([]u8)str[1:], context.temp_allocator)
+	if err != nil do return false
 	out^ = {bytes[0], bytes[1], bytes[2], 0xFF}
 	return true
 }

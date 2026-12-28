@@ -1,5 +1,6 @@
 package main
 
+import "core:c"
 import "core:strings"
 
 import stbi "vendor:stb/image"
@@ -26,5 +27,5 @@ shot_save :: proc(config: drawing.Config, path: string, size: [2]u32, scale: f32
 	defer delete(pixels)
 	file := strings.clone_to_cstring(path, context.temp_allocator)
 	width, height := i32(size.x), i32(size.y)
-	return stbi.write_png(file, width, height, 4, raw_data(pixels), width * 4) != 0
+	return stbi.write_png(file, width, height, 4, raw_data(pixels), c.ptrdiff_t(width * 4)) != 0
 }
